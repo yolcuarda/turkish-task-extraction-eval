@@ -1,0 +1,65 @@
+from datetime import date
+
+import pytest
+
+from planner.config import settings
+from planner.dates import resolve_tasks
+from planner.ranking import rank_tasks
+from planner.ui_rows import rows_to_tasks
+
+TODAY = date(2026, 12, 3)
+
+
+def row(**kw):
+    base = {"id": 1, "title": "a", "deadline_text": "", "importance": 2, "effort": "M", "depends_on": "", "source_text": "x"}
+    return base | kw
+
+
+def rank(tasks):
+    return rank_tasks(resolve_tasks(tasks, TODAY), TODAY, settings.scoring)
+
+
+def test_new_row_gets_next_id():
+    tasks = rows_to_tasks([row(id=1), row(id=5, title="b"), row(id=float("nan"), title="c"), row(id=None, title="d")])
+    assert [t.id for t in tasks] == [1, 5, 6, 7]
+    assert len(rank(tasks).tasks) == 4
+
+
+def test_new_row_defaults():
+    t = rows_to_tasks([{"title": "yeni", "deadline_text": "  "}])[0]
+    assert (t.id, t.importance, t.effort, t.deadline_text, t.source_text, t.depends_on) == (1, 2, "M", None, "", [])
+    rank([t])
+
+
+def test_empty_and_all_deleted():
+    assert rows_to_tasks([]) == []
+    assert rank([]).tasks == []
+
+
+def test_deleted_dependency_reference_allowed():
+    tasks = rows_to_tasks([row(id=2, depends_on="1")])
+    assert tasks[0].depends_on == [1]
+    assert len(rank(tasks).tasks) == 1
+
+
+def test_blank_title_skipped():
+    tasks = rows_to_tasks([row(id=1, title="  "), row(id=2, title=None), row(id=3, title="ok")])
+    assert [t.id for t in tasks] == [3]
+    rank(tasks)
+
+
+def test_depends_on_parsing():
+    tasks = rows_to_tasks([row(id=1), row(id=2, title="b"), row(id=3, title="c", depends_on="1, x, 3, 2")])
+    assert tasks[2].depends_on == [1, 2]
+    assert rows_to_tasks([row(id=3, depends_on="1, x, 3")])[0].depends_on == [1]
+    rank(tasks)
+
+
+def test_cycle_does_not_crash():
+    tasks = rows_to_tasks([row(id=1, depends_on="2"), row(id=2, title="b", depends_on="1")])
+    assert rank(tasks).dropped_edges
+
+
+def test_duplicate_id_reassigned():
+    tasks = rows_to_tasks([row(id=1), row(id=1, title="b")])
+    assert sorted(t.id for t in tasks) == [1, 2]

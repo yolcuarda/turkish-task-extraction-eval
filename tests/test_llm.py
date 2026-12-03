@@ -1,0 +1,102 @@
+import json
+from types import SimpleNamespace
+
+import httpx
+import openai
+import pytest
+
+from planner import llm
+from planner.llm import LLMError, LLMOutputError, call_structured
+from planner.schemas import Extraction
+
+VALID = {
+    "tasks": [
+        {
+            "id": 1,
+            "title": "Rapor",
+            "deadline_text": None,
+            "importance": 2,
+            "effort": "S",
+            "depends_on": [],
+            "source_text": "rapor",
+        }
+    ]
+}
+BAD_REF = {"tasks": [{**VALID["tasks"][0], "depends_on": [9]}]}
+MESSAGES = [{"role": "user", "content": "x"}]
+
+
+class FakeClient:
+    def __init__(self, outputs):
+        self.outputs = list(outputs)
+        self.calls = 0
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **kwargs):
+        self.calls += 1
+        out = self.outputs.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=out))],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
+        )
+
+
+@pytest.fixture
+def setup(monkeypatch, tmp_path):
+    log = tmp_path / "sub" / "calls.jsonl"
+    monkeypatch.setattr(llm.settings.logging, "path", log)
+
+    def install(outputs):
+        client = FakeClient(outputs)
+        monkeypatch.setattr(llm, "get_client", lambda: client)
+        return client
+
+    return install, log
+
+
+def read_log(path):
+    lines = path.read_text(encoding="utf-8").strip().splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def test_invalid_json_then_valid(setup):
+    install, log = setup
+    client = install(["not json", json.dumps(VALID)])
+    result = call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert result.tasks[0].id == 1
+    assert client.calls == 2
+    rec = read_log(log)
+    assert len(rec) == 1
+    assert rec[0]["retries"] == 1 and rec[0]["ok"] is True
+    assert rec[0]["prompt_tokens"] == 20 and rec[0]["completion_tokens"] == 10
+
+
+def test_unknown_dependency_triggers_retry(setup):
+    install, log = setup
+    client = install([json.dumps(BAD_REF), json.dumps(VALID)])
+    result = call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert result.tasks[0].depends_on == []
+    assert client.calls == 2
+    assert read_log(log)[0]["retries"] == 1
+
+
+def test_three_invalid_outputs_raise(setup):
+    install, log = setup
+    install(["bad1", "bad2", "bad3"])
+    with pytest.raises(LLMOutputError) as info:
+        call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert info.value.raw == "bad3"
+    assert info.value.errors
+    rec = read_log(log)
+    assert len(rec) == 1 and rec[0]["ok"] is False and rec[0]["retries"] == 2
+
+
+def test_transport_error_raises_llm_error(setup):
+    install, log = setup
+    request = httpx.Request("POST", "http://localhost:11434/v1/chat/completions")
+    install([openai.APIConnectionError(request=request)])
+    with pytest.raises(LLMError):
+        call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert read_log(log)[0]["ok"] is False

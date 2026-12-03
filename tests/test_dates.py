@@ -1,0 +1,154 @@
+import unicodedata
+from datetime import date
+
+import pytest
+
+from planner.dates import resolve_deadline, resolve_tasks
+from planner.schemas import Task
+
+THURSDAY = date(2026, 12, 3)
+MONDAY = date(2026, 12, 28)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("bugün", date(2026, 12, 3)),
+        ("yarın akşam", date(2026, 12, 4)),
+        ("yarına kadar", date(2026, 12, 4)),
+        ("yarından sonra", date(2026, 12, 5)),
+        ("perşembe", date(2026, 12, 3)),
+        ("PERŞEMBE", date(2026, 12, 3)),
+        ("cuma", date(2026, 12, 4)),
+        ("cumaya kadar", date(2026, 12, 4)),
+        ("cumartesi", date(2026, 12, 5)),
+        ("cumartesi'ye", date(2026, 12, 5)),
+        ("pazar", date(2026, 12, 6)),
+        ("pazartesiye", date(2026, 12, 7)),
+        ("salı", date(2026, 12, 8)),
+        ("çarşamba", date(2026, 12, 9)),
+        ("haftaya pazartesi", date(2026, 12, 7)),
+        ("haftaya salı", date(2026, 12, 8)),
+        ("haftaya perşembe", date(2026, 12, 10)),
+        ("haftaya pazar", date(2026, 12, 13)),
+        ("3 gün sonra", date(2026, 12, 6)),
+        ("iki gün içinde", date(2026, 12, 5)),
+        ("10 gün sonra", date(2026, 12, 13)),
+        ("15 Aralık", date(2026, 12, 15)),
+        ("15 aralığa kadar", date(2026, 12, 15)),
+        ("15.12", date(2026, 12, 15)),
+        ("15/12", date(2026, 12, 15)),
+        ("15.12.2026", date(2026, 12, 15)),
+        ("1 aralık", date(2026, 12, 1)),
+        ("5 Ocak", date(2027, 1, 5)),
+        ("15 Haziran", date(2027, 6, 15)),
+        ("3 Kasım", date(2026, 11, 3)),
+        ("2 Kasım", date(2027, 11, 2)),
+        ("Pazartesi vize var", date(2026, 12, 7)),
+        ("Cumaya kadar staj başvurusunu bitirmeliyim", date(2026, 12, 4)),
+        ("3 gün sonra proje teslimi var", date(2026, 12, 6)),
+        ("Bugün mutlaka faturayı yatır.", date(2026, 12, 3)),
+        ("öbür gün", date(2026, 12, 5)),
+        ("gelecek hafta cuma", date(2026, 12, 11)),
+        ("bu cuma akşam saat 5", date(2026, 12, 4)),
+    ],
+)
+def test_resolves(text, expected):
+    assert resolve_deadline(text, THURSDAY) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "dün",
+        "hafta sonu",
+        "ay sonu",
+        "",
+        None,
+        "bir ara",
+        "pazarlama sunumu",
+        "cumhuriyet bayramı",
+        "31.02",
+        "geçen cuma",
+    ],
+)
+def test_unresolvable(text):
+    assert resolve_deadline(text, THURSDAY) is None
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("pazartesi", date(2026, 12, 28)),
+        ("haftaya cuma", date(2027, 1, 8)),
+        ("pazar", date(2027, 1, 3)),
+    ],
+)
+def test_year_boundary(text, expected):
+    assert resolve_deadline(text, MONDAY) == expected
+
+
+FRIDAY = date(2026, 12, 4)
+
+
+@pytest.mark.parametrize(
+    "text,today,expected",
+    [
+        ("on beş gün sonra", FRIDAY, date(2026, 12, 19)),
+        ("on iki gün içinde", FRIDAY, date(2026, 12, 16)),
+        ("kırk beş gün sonra", FRIDAY, None),
+        ("yarından sonraya kadar", FRIDAY, date(2026, 12, 6)),
+        ("3 gün sonraya kadar", FRIDAY, date(2026, 12, 7)),
+        ("saat 14.30, cuma", FRIDAY, date(2026, 12, 4)),
+        ("saat 9.05'te cuma", FRIDAY, date(2026, 12, 4)),
+        ("rapor v2.1 cuma", FRIDAY, date(2026, 12, 4)),
+        ("1.5 gün içinde", FRIDAY, None),
+        ("15 Aralık 2027", FRIDAY, date(2027, 12, 15)),
+        ("15 aralık 2027'ye kadar", FRIDAY, date(2027, 12, 15)),
+        ("kira 15.12.", FRIDAY, date(2026, 12, 15)),
+        ("versiyon 1.2.3", FRIDAY, None),
+        ("geçen haftaki cuma", FRIDAY, None),
+        ("geçtiğimiz cuma", FRIDAY, None),
+        ("3000000 gün sonra", FRIDAY, None),
+        ("15 aralığına kadar", FRIDAY, date(2026, 12, 15)),
+        ("salısı", FRIDAY, date(2026, 12, 8)),
+        ("bugünkü", FRIDAY, date(2026, 12, 4)),
+        ("haftaya bugün", FRIDAY, date(2026, 12, 11)),
+        ("29 şubat", date(2027, 12, 1), date(2028, 2, 29)),
+        ("20 aralık", date(2027, 1, 5), date(2026, 12, 20)),
+        ("15.12.27", FRIDAY, date(2027, 12, 15)),
+        ("15.12.28", FRIDAY, date(2028, 12, 15)),
+        (unicodedata.normalize("NFD", "perşembe"), THURSDAY, THURSDAY),
+    ],
+)
+def test_review_regressions(text, today, expected):
+    assert resolve_deadline(text, today) == expected
+
+
+def make_task(task_id, deadline_text):
+    return Task(
+        id=task_id,
+        title=f"t{task_id}",
+        deadline_text=deadline_text,
+        importance=2,
+        effort="M",
+        source_text="x",
+    )
+
+
+def test_resolve_tasks_none():
+    result = resolve_tasks([make_task(1, None), make_task(2, "  ")], THURSDAY)
+    assert [(r.deadline, r.deadline_status) for r in result] == [(None, "none")] * 2
+
+
+def test_resolve_tasks_resolved():
+    result = resolve_tasks([make_task(1, "yarın")], THURSDAY)
+    assert result[0].deadline == date(2026, 12, 4)
+    assert result[0].deadline_status == "resolved"
+    assert result[0].title == "t1"
+
+
+def test_resolve_tasks_unresolved():
+    result = resolve_tasks([make_task(1, "bir ara")], THURSDAY)
+    assert result[0].deadline is None
+    assert result[0].deadline_status == "unresolved"

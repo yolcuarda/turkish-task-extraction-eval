@@ -1,0 +1,121 @@
+import hashlib
+from datetime import date
+
+import streamlit as st
+
+from planner.config import settings
+from planner.dates import resolve_tasks
+from planner.extract import extract_tasks
+from planner.guide import generate_guide
+from planner.llm import LLMError, LLMOutputError
+from planner.ollama_server import OllamaUnavailable, ensure_ollama
+from planner.ranking import rank_tasks
+from planner.ui_rows import rows_to_tasks, tasks_to_rows
+
+MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn sürebilir"
+
+
+@st.cache_resource
+def start_ollama() -> bool:
+    return ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+
+
+def show_llm_error(exc: LLMError) -> None:
+    st.error(f"Model hatası: {exc}")
+    if isinstance(exc, LLMOutputError):
+        with st.expander("Modelin ham çıktısı"):
+            st.code(exc.raw)
+
+
+def task_key(task) -> str:
+    payload = task.model_dump_json(
+        include={"id", "title", "deadline_text", "importance", "effort", "depends_on", "source_text", "deadline"}
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def show_guide(guide) -> None:
+    st.success(f"İlk adım: {guide.first_step}")
+    for n, step in enumerate(guide.steps, 1):
+        st.markdown(f"{n}. {step}")
+    if guide.missing_info:
+        st.info("Eksik bilgi: " + "; ".join(guide.missing_info))
+
+
+def main() -> None:
+    st.set_page_config(page_title="Beyin Boşaltma Planlayıcı")
+    st.title("Beyin Boşaltma Planlayıcı")
+    today = date.today()
+
+    try:
+        with st.spinner("Ollama hazırlanıyor…"):
+            start_ollama()
+    except OllamaUnavailable as exc:
+        st.error(str(exc))
+        st.stop()
+
+    dump = st.text_area("Aklındaki her şeyi yaz", height=200)
+    if st.button("Ayrıştır"):
+        if not dump.strip():
+            st.warning("Önce aklındakileri yaz.")
+        else:
+            try:
+                with st.spinner(MODEL_SPINNER):
+                    extraction = extract_tasks(dump)
+                st.session_state["rows"] = tasks_to_rows(extraction.tasks)
+                st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+            except LLMError as exc:
+                show_llm_error(exc)
+
+    if "rows" not in st.session_state:
+        return
+
+    st.subheader("Görevler")
+    edited = st.data_editor(
+        st.session_state["rows"],
+        key=f"editor_{st.session_state.get('editor_version', 0)}",
+        num_rows="dynamic",
+        use_container_width=True,
+        column_config={
+            "id": st.column_config.NumberColumn("id", disabled=True),
+            "title": st.column_config.TextColumn("Görev"),
+            "deadline_text": st.column_config.TextColumn("Son tarih"),
+            "importance": st.column_config.SelectboxColumn("Önem", options=[1, 2, 3]),
+            "effort": st.column_config.SelectboxColumn("Efor", options=["S", "M", "L"]),
+            "depends_on": st.column_config.TextColumn("Bağımlılık (örn. 1, 3)"),
+            "source_text": st.column_config.TextColumn("Kaynak", disabled=True),
+        },
+    )
+    rows = edited.to_dict("records") if hasattr(edited, "to_dict") else list(edited)
+
+    try:
+        tasks = rows_to_tasks(rows)
+    except ValueError as exc:
+        st.error(f"Tablo geçersiz: {exc}")
+        return
+
+    ranking = rank_tasks(resolve_tasks(tasks, today), today, settings.scoring)
+    if ranking.dropped_edges:
+        edges = ", ".join(f"{a} → {b}" for a, b in ranking.dropped_edges)
+        st.warning(f"Döngüsel bağımlılık bulundu, şu bağlar yok sayıldı: {edges}")
+
+    st.subheader("Sıralı liste")
+    guides = st.session_state.setdefault("guides", {})
+    for t in ranking.tasks:
+        mark = " ⚠" if t.deadline_status == "unresolved" else ""
+        with st.container(border=True):
+            st.markdown(f"**{t.label}** · {t.title}")
+            shown = t.deadline.strftime("%d.%m.%Y") if t.deadline else (t.deadline_text or "yok")
+            st.caption(f"Son tarih: {shown}{mark} · {t.reason}")
+            key = task_key(t)
+            if st.button("Rehber", key=f"guide_{key}") and key not in guides:
+                try:
+                    with st.spinner(MODEL_SPINNER):
+                        guides[key] = generate_guide(t, today)
+                except LLMError as exc:
+                    show_llm_error(exc)
+            if key in guides:
+                show_guide(guides[key])
+
+
+main()

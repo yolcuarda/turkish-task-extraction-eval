@@ -1,0 +1,112 @@
+import json
+import time
+from datetime import datetime, timezone
+from typing import TypeVar
+
+import openai
+from pydantic import BaseModel, ValidationError
+
+from planner.config import ROOT, settings
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class LLMError(Exception):
+    pass
+
+
+class LLMOutputError(LLMError):
+    def __init__(self, raw: str, errors: str):
+        super().__init__(f"model output failed validation: {errors}")
+        self.raw = raw
+        self.errors = errors
+
+
+def get_client() -> openai.OpenAI:
+    return openai.OpenAI(
+        base_url=settings.llm.base_url,
+        api_key="ollama",
+        timeout=settings.llm.request_timeout_s,
+        max_retries=0,
+    )
+
+
+def load_prompt(version: str) -> str:
+    return (ROOT / "prompts" / f"{version}.md").read_text(encoding="utf-8").strip()
+
+
+def _short_error(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):
+        parts = [f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5]]
+        return "; ".join(parts)
+    return str(exc)[:300]
+
+
+def _log(purpose: str, prompt_version: str, usage: list[int], start: float, retries: int, error: str | None) -> None:
+    record = {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "purpose": purpose,
+        "model": settings.llm.model,
+        "prompt_version": prompt_version,
+        "prompt_tokens": usage[0],
+        "completion_tokens": usage[1],
+        "latency_ms": round((time.perf_counter() - start) * 1000),
+        "retries": retries,
+        "ok": error is None,
+        "error": error,
+    }
+    path = settings.logging.path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: dict) -> T:
+    client = get_client()
+    attempts = settings.llm.max_retries + 1
+    raw = errors = ""
+    for attempt in range(attempts):
+        try:
+            resp = client.chat.completions.create(
+                model=settings.llm.model,
+                temperature=settings.llm.temperature,
+                messages=msgs,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
+                },
+                extra_body={"keep_alive": settings.llm.keep_alive},
+            )
+        except openai.OpenAIError as exc:
+            raise LLMError(f"LLM request failed ({type(exc).__name__}): {exc}") from exc
+        if resp.usage is not None:
+            usage[0] += resp.usage.prompt_tokens or 0
+            usage[1] += resp.usage.completion_tokens or 0
+        raw = resp.choices[0].message.content or ""
+        try:
+            return schema.model_validate_json(raw)
+        except ValueError as exc:
+            errors = _short_error(exc)
+            if attempt < attempts - 1:
+                counter["retries"] += 1
+                msgs = msgs + [
+                    {"role": "assistant", "content": raw},
+                    {
+                        "role": "user",
+                        "content": f"Your previous output was invalid: {errors}. Return only valid JSON for the schema.",
+                    },
+                ]
+    raise LLMOutputError(raw, errors)
+
+
+def call_structured(messages: list[dict], schema: type[T], *, purpose: str, prompt_version: str) -> T:
+    usage = [0, 0]
+    counter = {"retries": 0}
+    start = time.perf_counter()
+    try:
+        result = _attempt_loop(list(messages), schema, usage, counter)
+    except LLMError as exc:
+        _log(purpose, prompt_version, usage, start, counter["retries"], str(exc))
+        raise
+    _log(purpose, prompt_version, usage, start, counter["retries"], None)
+    return result

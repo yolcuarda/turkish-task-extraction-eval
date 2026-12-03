@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Importance = Literal[1, 2, 3]
 Effort = Literal["S", "M", "L"]
@@ -18,6 +18,11 @@ class Task(BaseModel):
     effort: Effort
     depends_on: list[int] = []
     source_text: str
+
+    @field_validator("deadline_text")
+    @classmethod
+    def blank_deadline_to_none(cls, v: str | None) -> str | None:
+        return None if v is None or v.lower() in {"", "null", "none"} else v
 
 
 class Extraction(BaseModel):
