@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.env
+logs/
+data/personal/
+
+PLAN.md
+NOTES.md
+CLAUDE.md
+.claude/

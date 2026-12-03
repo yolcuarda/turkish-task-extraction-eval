@@ -1,0 +1,59 @@
+import tomllib
+from pathlib import Path
+
+from pydantic import BaseModel, field_validator
+
+from planner.schemas import Effort
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class LLMConfig(BaseModel):
+    base_url: str
+    model: str
+    temperature: float
+    keep_alive: str
+    max_retries: int
+    request_timeout_s: float
+
+
+class OllamaConfig(BaseModel):
+    ready_timeout_s: float
+    ollama_bin: str | None = None
+
+
+class ScoringConfig(BaseModel):
+    w_urgency: float
+    w_importance: float
+    w_quick_win: float
+    null_deadline_days: int
+    effort_days: dict[Effort, float]
+
+    @field_validator("effort_days")
+    @classmethod
+    def all_efforts_present(cls, v: dict[str, float]) -> dict[str, float]:
+        if set(v) != {"S", "M", "L"}:
+            raise ValueError(f"effort_days must define exactly S, M, L; got {sorted(v)}")
+        return v
+
+
+class LoggingConfig(BaseModel):
+    path: Path
+
+
+class Settings(BaseModel):
+    llm: LLMConfig
+    ollama: OllamaConfig
+    scoring: ScoringConfig
+    logging: LoggingConfig
+
+
+def load_settings(path: Path = ROOT / "config.toml") -> Settings:
+    with path.open("rb") as f:
+        s = Settings.model_validate(tomllib.load(f))
+    if not s.logging.path.is_absolute():
+        s.logging.path = ROOT / s.logging.path
+    return s
+
+
+settings = load_settings()

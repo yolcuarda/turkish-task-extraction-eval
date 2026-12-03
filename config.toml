@@ -1,0 +1,20 @@
+[llm]
+base_url = "http://localhost:11434/v1"
+model = "gemma3:4b"
+temperature = 0.0
+keep_alive = "60s"
+max_retries = 2
+request_timeout_s = 120
+
+[ollama]
+ready_timeout_s = 30
+
+[scoring]
+w_urgency = 0.6
+w_importance = 0.4
+w_quick_win = 0.1
+null_deadline_days = 14
+effort_days = { S = 0.1, M = 0.5, L = 1.5 }
+
+[logging]
+path = "logs/llm_calls.jsonl"
