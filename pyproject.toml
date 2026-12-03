@@ -1,5 +1,5 @@
 [project]
-name = "task-router"
+name = "brain-dump-planner"
 version = "0.1.0"
 description = "Brain dump to prioritized task list with step-by-step guidance, powered by a local LLM."
 readme = "README.md"
