@@ -1,0 +1,74 @@
+{
+  "id": "dump_19",
+  "today": "2026-12-30",
+  "dump": "Ders bırakma dilekçesini 20 Aralık'a kadar vermem gerekiyordu, hâlâ vermedim. 2 Ocak'a kadar halı saha rezervasyonu yaptır, rezervasyon için ekip listesi gerekli. Yarın bakım ustası gelecek, evde ol. 10 Ocak 2027 e kadar kimlik kartını yenile. Bir ara eski kulaklığı çöpe at.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Ders bırakma dilekçesini ver",
+      "deadline_text": "20 Aralık'a kadar",
+      "deadline": "2026-12-20",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Ders bırakma dilekçesini 20 Aralık'a kadar vermem gerekiyordu, hâlâ vermedim."
+    },
+    {
+      "id": 2,
+      "title": "Halı saha rezervasyonu yaptır",
+      "deadline_text": "2 Ocak'a kadar",
+      "deadline": "2027-01-02",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "2 Ocak'a kadar halı saha rezervasyonu yaptır, rezervasyon için ekip listesi gerekli."
+    },
+    {
+      "id": 3,
+      "title": "Bakım ustası için evde ol",
+      "deadline_text": "Yarın",
+      "deadline": "2026-12-31",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Yarın bakım ustası gelecek, evde ol."
+    },
+    {
+      "id": 4,
+      "title": "Kimlik kartını yenile",
+      "deadline_text": "10 Ocak 2027 e kadar",
+      "deadline": "2027-01-10",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "10 Ocak 2027 e kadar kimlik kartını yenile."
+    },
+    {
+      "id": 5,
+      "title": "Eski kulaklığı çöpe at",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara eski kulaklığı çöpe at."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      3
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ]
+  ]
+}

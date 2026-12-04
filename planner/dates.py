@@ -125,7 +125,7 @@ RULES = [
         lambda m, t: build_date(t, int(m.group(1)), MONTHS[m.group(2)], year_of(m.group(3))),
     ),
     (
-        re.compile(NUMERIC_DATE_START + r"(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?!\d|\.\d|\s*gün)"),
+        re.compile(NUMERIC_DATE_START + r"(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?!\d|\.\d|\s*gün(?!ü))"),
         lambda m, t: build_date(t, int(m.group(1)), int(m.group(2)), year_of(m.group(3))),
     ),
 ]

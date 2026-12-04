@@ -1,0 +1,61 @@
+{
+  "id": "dump_05",
+  "today": "2026-12-11",
+  "dump": "hafta sonu balkon kapisini boyamam lazim. ay sonuna kadar spor ayakkabi al. cumartesi'ye kadar bi kitap bitir roman ya. yarin sabah tamirciyi ara kombi ses yapiyor mutlaka. bugun cok yoruldum",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Balkon kapısını boya",
+      "deadline_text": "hafta sonu",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "hafta sonu balkon kapisini boyamam lazim."
+    },
+    {
+      "id": 2,
+      "title": "Spor ayakkabı al",
+      "deadline_text": "ay sonuna kadar",
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "ay sonuna kadar spor ayakkabi al."
+    },
+    {
+      "id": 3,
+      "title": "Romanı bitir",
+      "deadline_text": "cumartesi'ye kadar",
+      "deadline": "2026-12-12",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "cumartesi'ye kadar bi kitap bitir roman ya."
+    },
+    {
+      "id": 4,
+      "title": "Kombi için tamirciyi ara",
+      "deadline_text": "yarin sabah",
+      "deadline": "2026-12-12",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "yarin sabah tamirciyi ara kombi ses yapiyor mutlaka."
+    }
+  ],
+  "order": [
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ]
+  ]
+}

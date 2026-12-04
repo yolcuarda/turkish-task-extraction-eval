@@ -1,0 +1,87 @@
+{
+  "id": "dump_13",
+  "today": "2026-12-20",
+  "dump": "Yeni haftanın listesi. Pazartesi bahçıvana ödemeyi yap. Salı ayakkabıları boyacıya bırak. Çarşamba komşunun paketini ver. Perşembe fotoğrafları bastır. Cuma terziden pantolonu al. Boşta kalırsam eski kitapları kutulara ayır.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Bahçıvana ödeme yap",
+      "deadline_text": "Pazartesi",
+      "deadline": "2026-12-21",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Pazartesi bahçıvana ödemeyi yap."
+    },
+    {
+      "id": 2,
+      "title": "Ayakkabıları boyacıya bırak",
+      "deadline_text": "Salı",
+      "deadline": "2026-12-22",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Salı ayakkabıları boyacıya bırak."
+    },
+    {
+      "id": 3,
+      "title": "Komşunun paketini ver",
+      "deadline_text": "Çarşamba",
+      "deadline": "2026-12-23",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Çarşamba komşunun paketini ver."
+    },
+    {
+      "id": 4,
+      "title": "Fotoğrafları bastır",
+      "deadline_text": "Perşembe",
+      "deadline": "2026-12-24",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Perşembe fotoğrafları bastır."
+    },
+    {
+      "id": 5,
+      "title": "Pantolonu terziden al",
+      "deadline_text": "Cuma",
+      "deadline": "2026-12-25",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Cuma terziden pantolonu al."
+    },
+    {
+      "id": 6,
+      "title": "Eski kitapları kutulara ayır",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Boşta kalırsam eski kitapları kutulara ayır."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ],
+    [
+      6
+    ]
+  ]
+}

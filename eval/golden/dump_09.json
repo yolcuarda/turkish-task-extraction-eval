@@ -1,0 +1,72 @@
+{
+  "id": "dump_09",
+  "today": "2026-12-16",
+  "dump": "Cuma günü yazılım mühendisliği vizesi, UML diyagramları için ders notları gerekli. Arkadaşın evinde unuttuğum şemsiyeyi al. Hırdavatçıdan vida, dübel, silikon almam lazım. Yarından sonra yılbaşı kartlarını yaz. Vakit olursa yedek anahtar yaptır.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Yazılım mühendisliği vizesine çalış",
+      "deadline_text": "Cuma günü",
+      "deadline": "2026-12-18",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Cuma günü yazılım mühendisliği vizesi, UML diyagramları için ders notları gerekli."
+    },
+    {
+      "id": 2,
+      "title": "Şemsiyeyi arkadaştan al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Arkadaşın evinde unuttuğum şemsiyeyi al."
+    },
+    {
+      "id": 3,
+      "title": "Hırdavatçıdan alışveriş yap",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Hırdavatçıdan vida, dübel, silikon almam lazım."
+    },
+    {
+      "id": 4,
+      "title": "Yılbaşı kartlarını yaz",
+      "deadline_text": "Yarından sonra",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yarından sonra yılbaşı kartlarını yaz."
+    },
+    {
+      "id": 5,
+      "title": "Yedek anahtar yaptır",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Vakit olursa yedek anahtar yaptır."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      4
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      5
+    ]
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "dump_22",
+  "today": "2026-11-25",
+  "dump": "Cumartesi'ye kadar veritabanı ödevini bitirip hocaya gönder, ödev için ER diyagram notları gerekli. Gönderdikten sonra not tablosunu sor. Haftaya salı fizyoterapi seansı var. 4 gün sonra kırlent kılıflarını yıka. Çok ders var, bunalıyorum. Boşta kalırsam termos al.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Veritabanı ödevini bitirip hocaya gönder",
+      "deadline_text": "Cumartesi'ye kadar",
+      "deadline": "2026-11-28",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Cumartesi'ye kadar veritabanı ödevini bitirip hocaya gönder, ödev için ER diyagram notları gerekli."
+    },
+    {
+      "id": 2,
+      "title": "Hocaya not tablosunu sor",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [
+        1
+      ],
+      "source_text": "Gönderdikten sonra not tablosunu sor."
+    },
+    {
+      "id": 3,
+      "title": "Fizyoterapi seansına git",
+      "deadline_text": "Haftaya salı",
+      "deadline": "2026-12-01",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Haftaya salı fizyoterapi seansı var."
+    },
+    {
+      "id": 4,
+      "title": "Kırlent kılıflarını yıka",
+      "deadline_text": "4 gün sonra",
+      "deadline": "2026-11-29",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "4 gün sonra kırlent kılıflarını yıka."
+    },
+    {
+      "id": 5,
+      "title": "Termos al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Boşta kalırsam termos al."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      2
+    ],
+    [
+      5
+    ]
+  ]
+}

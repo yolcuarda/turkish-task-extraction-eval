@@ -18,3 +18,15 @@ effort_days = { S = 0.1, M = 0.5, L = 1.5 }
 
 [logging]
 path = "logs/llm_calls.jsonl"
+
+[eval]
+embed_model = "intfloat/multilingual-e5-base"
+match_threshold = 0.85
+guide_top_k = 3
+
+[judge]
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+model = "gemini-flash-latest"
+api_key_env = "GEMINI_API_KEY"
+fallback_model = "qwen3:8b"
+temperature = 0.0

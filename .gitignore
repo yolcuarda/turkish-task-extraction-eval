@@ -6,6 +6,8 @@ __pycache__/
 .env
 logs/
 data/personal/
+eval/runs/
+eval/cache/
 
 PLAN.md
 NOTES.md

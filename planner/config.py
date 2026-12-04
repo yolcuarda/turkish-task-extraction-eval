@@ -41,11 +41,27 @@ class LoggingConfig(BaseModel):
     path: Path
 
 
+class EvalConfig(BaseModel):
+    embed_model: str
+    match_threshold: float
+    guide_top_k: int
+
+
+class JudgeConfig(BaseModel):
+    base_url: str
+    model: str
+    api_key_env: str
+    fallback_model: str
+    temperature: float
+
+
 class Settings(BaseModel):
     llm: LLMConfig
     ollama: OllamaConfig
     scoring: ScoringConfig
     logging: LoggingConfig
+    eval: EvalConfig
+    judge: JudgeConfig
 
 
 def load_settings(path: Path = ROOT / "config.toml") -> Settings:

@@ -1,0 +1,74 @@
+{
+  "id": "dump_18",
+  "today": "2026-12-29",
+  "dump": "Cumaya kadar yılbaşı sofrası için alışveriş yap: hindi, mandalina, kuruyemiş. 5 gün sonra komşular gelecek, mutfağı derin temizlemek şart. Gelecek hafta çarşamba muhasebeciye uğra. Haftaya salı ofis anahtarını teslim et. Dün gece makinede unuttuğum çamaşırları çıkar.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Yılbaşı sofrası için alışveriş yap",
+      "deadline_text": "Cumaya kadar",
+      "deadline": "2027-01-01",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Cumaya kadar yılbaşı sofrası için alışveriş yap: hindi, mandalina, kuruyemiş."
+    },
+    {
+      "id": 2,
+      "title": "Mutfağı derin temizle",
+      "deadline_text": "5 gün sonra",
+      "deadline": "2027-01-03",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "5 gün sonra komşular gelecek, mutfağı derin temizlemek şart."
+    },
+    {
+      "id": 3,
+      "title": "Muhasebeciye uğra",
+      "deadline_text": "Gelecek hafta çarşamba",
+      "deadline": "2027-01-06",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Gelecek hafta çarşamba muhasebeciye uğra."
+    },
+    {
+      "id": 4,
+      "title": "Ofis anahtarını teslim et",
+      "deadline_text": "Haftaya salı",
+      "deadline": "2027-01-05",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Haftaya salı ofis anahtarını teslim et."
+    },
+    {
+      "id": 5,
+      "title": "Çamaşırları makineden çıkar",
+      "deadline_text": "Dün gece",
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Dün gece makinede unuttuğum çamaşırları çıkar."
+    }
+  ],
+  "order": [
+    [
+      5
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ]
+  ]
+}

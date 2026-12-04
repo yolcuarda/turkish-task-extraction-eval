@@ -1,0 +1,74 @@
+{
+  "id": "dump_24",
+  "today": "2026-11-28",
+  "dump": "ders kayit yenileme formunu 14 kasim da doldurmam gerekiyodu hala yapmadim acil doldur bugun oglen cicekciye git gelecek hafta cuma tren bileti al yarindan sonra ceket kuru temizlemeden cikar bi ara kulaklik tamir ettir",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Ders kayıt yenileme formunu doldur",
+      "deadline_text": "14 kasim da",
+      "deadline": "2026-11-14",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "ders kayit yenileme formunu 14 kasim da doldurmam gerekiyodu hala yapmadim acil doldur"
+    },
+    {
+      "id": 2,
+      "title": "Çiçekçiye git",
+      "deadline_text": "bugun oglen",
+      "deadline": "2026-11-28",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bugun oglen cicekciye git"
+    },
+    {
+      "id": 3,
+      "title": "Tren bileti al",
+      "deadline_text": "gelecek hafta cuma",
+      "deadline": "2026-12-04",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "gelecek hafta cuma tren bileti al"
+    },
+    {
+      "id": 4,
+      "title": "Ceketi kuru temizlemeden al",
+      "deadline_text": "yarindan sonra",
+      "deadline": "2026-11-30",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "yarindan sonra ceket kuru temizlemeden cikar"
+    },
+    {
+      "id": 5,
+      "title": "Kulaklığı tamir ettir",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bi ara kulaklik tamir ettir"
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      5
+    ]
+  ]
+}

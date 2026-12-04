@@ -1,0 +1,63 @@
+{
+  "id": "dump_07",
+  "today": "2026-12-13",
+  "dump": "Veri yapıları ödevini yarın ya da en geç çarşamba hocaya mail at. Pazartesi sabahı ders başlamadan önce laboratuvar önlüğünü yıka. Önlük kuruduktan sonra çantaya koy. Telefonum şarj olmuyor, canım sıkkın. Haftaya cuma kampüs fotoğraf kulübü toplantısı var, ekipmanı kontrol etmem lazım.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Veri yapıları ödevini hocaya mail at",
+      "deadline_text": "çarşamba",
+      "deadline": "2026-12-16",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Veri yapıları ödevini yarın ya da en geç çarşamba hocaya mail at."
+    },
+    {
+      "id": 2,
+      "title": "Laboratuvar önlüğünü yıka",
+      "deadline_text": "Pazartesi sabahı",
+      "deadline": "2026-12-14",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Pazartesi sabahı ders başlamadan önce laboratuvar önlüğünü yıka."
+    },
+    {
+      "id": 3,
+      "title": "Önlüğü çantaya koy",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [
+        2
+      ],
+      "source_text": "Önlük kuruduktan sonra çantaya koy."
+    },
+    {
+      "id": 4,
+      "title": "Fotoğraf ekipmanını kontrol et",
+      "deadline_text": "Haftaya cuma",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Haftaya cuma kampüs fotoğraf kulübü toplantısı var, ekipmanı kontrol etmem lazım."
+    }
+  ],
+  "order": [
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ],
+    [
+      4
+    ]
+  ]
+}

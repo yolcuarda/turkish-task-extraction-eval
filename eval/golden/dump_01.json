@@ -1,0 +1,76 @@
+{
+  "id": "dump_01",
+  "today": "2026-12-07",
+  "dump": "Cuma günü organik kimya vizesi var, alkoller konusunu tekrar etmem lazım. Bugün mutlaka bisiklet lastiğini tamirciye götür. Yarından sonra ablamın taşınmasına yardım edeceğim, ondan önce koli bandı almam gerek. Bir ara balkondaki çiçekleri sula. Hayatta kalmak zor bu aralar.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Organik kimya vizesine çalış",
+      "deadline_text": "Cuma günü",
+      "deadline": "2026-12-11",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Cuma günü organik kimya vizesi var, alkoller konusunu tekrar etmem lazım."
+    },
+    {
+      "id": 2,
+      "title": "Bisiklet lastiğini tamirciye götür",
+      "deadline_text": "Bugün",
+      "deadline": "2026-12-07",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bugün mutlaka bisiklet lastiğini tamirciye götür."
+    },
+    {
+      "id": 3,
+      "title": "Ablanın taşınmasına yardım et",
+      "deadline_text": "Yarından sonra",
+      "deadline": "2026-12-09",
+      "importance": 2,
+      "effort": "L",
+      "depends_on": [
+        4
+      ],
+      "source_text": "Yarından sonra ablamın taşınmasına yardım edeceğim,"
+    },
+    {
+      "id": 4,
+      "title": "Koli bandı al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "ondan önce koli bandı almam gerek."
+    },
+    {
+      "id": 5,
+      "title": "Balkondaki çiçekleri sula",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara balkondaki çiçekleri sula."
+    }
+  ],
+  "order": [
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ],
+    [
+      5
+    ]
+  ]
+}

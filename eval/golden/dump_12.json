@@ -1,0 +1,76 @@
+{
+  "id": "dump_12",
+  "today": "2026-12-19",
+  "dump": "bugun once camasirlari as sonra utu yap. pazar ogle yemegine misafir geliyor corba yap salata da hazirla. haftaya sali ogrenci kimligini yenile. bi ara buzdolabindaki tarihi gecenleri at",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Çamaşırları as",
+      "deadline_text": "bugun",
+      "deadline": "2026-12-19",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bugun once camasirlari as"
+    },
+    {
+      "id": 2,
+      "title": "Ütü yap",
+      "deadline_text": "bugun",
+      "deadline": "2026-12-19",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [
+        1
+      ],
+      "source_text": "sonra utu yap."
+    },
+    {
+      "id": 3,
+      "title": "Öğle yemeğini hazırla",
+      "deadline_text": "pazar",
+      "deadline": "2026-12-20",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "pazar ogle yemegine misafir geliyor corba yap salata da hazirla."
+    },
+    {
+      "id": 4,
+      "title": "Öğrenci kimliğini yenile",
+      "deadline_text": "haftaya sali",
+      "deadline": "2026-12-22",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "haftaya sali ogrenci kimligini yenile."
+    },
+    {
+      "id": 5,
+      "title": "Buzdolabındaki tarihi geçenleri at",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bi ara buzdolabindaki tarihi gecenleri at"
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ]
+  ]
+}

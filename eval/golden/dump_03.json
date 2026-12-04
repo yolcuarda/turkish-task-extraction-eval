@@ -1,0 +1,74 @@
+{
+  "id": "dump_03",
+  "today": "2026-12-09",
+  "dump": "Gelecek hafta salı bilgisayar ağları quizi var, subnetting örneklerini çözmem lazım. 5 gün sonra komşunun kedisine bakmaya başlıyorum, mama ve kum almam lazım. üç gün içinde sigorta poliçesini yenile. Çalışma masasının altındaki kabloları topla. Dün bitmesi gereken özet yazısını hâlâ yazmadım, yaz artık.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Bilgisayar ağları quizine çalış",
+      "deadline_text": "Gelecek hafta salı",
+      "deadline": "2026-12-15",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Gelecek hafta salı bilgisayar ağları quizi var, subnetting örneklerini çözmem lazım."
+    },
+    {
+      "id": 2,
+      "title": "Kedi için mama ve kum al",
+      "deadline_text": "5 gün sonra",
+      "deadline": "2026-12-14",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "5 gün sonra komşunun kedisine bakmaya başlıyorum, mama ve kum almam lazım."
+    },
+    {
+      "id": 3,
+      "title": "Sigorta poliçesini yenile",
+      "deadline_text": "üç gün içinde",
+      "deadline": "2026-12-12",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "üç gün içinde sigorta poliçesini yenile."
+    },
+    {
+      "id": 4,
+      "title": "Masanın altındaki kabloları topla",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Çalışma masasının altındaki kabloları topla."
+    },
+    {
+      "id": 5,
+      "title": "Özet yazısını yaz",
+      "deadline_text": "Dün",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Dün bitmesi gereken özet yazısını hâlâ yazmadım, yaz artık."
+    }
+  ],
+  "order": [
+    [
+      5
+    ],
+    [
+      3
+    ],
+    [
+      2
+    ],
+    [
+      1
+    ],
+    [
+      4
+    ]
+  ]
+}

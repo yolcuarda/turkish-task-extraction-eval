@@ -1,0 +1,76 @@
+{
+  "id": "dump_15",
+  "today": "2026-12-22",
+  "dump": "Perşembe akşamı arkadaşlarla yemek var, masa ayırtmadan önce kaç kişi geleceğini sor. Yarına kadar ya da en geç perşembe ceketin fermuarını tamirciye ver. 3 gün sonra şehir dışına otobüs bileti al. Ayrıca internet sağlayıcısını arayıp hız sorununu sor. Çok sıkıcı bir hafta geçiriyorum.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Yemek için masa ayırt",
+      "deadline_text": "Perşembe akşamı",
+      "deadline": "2026-12-24",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [
+        2
+      ],
+      "source_text": "Perşembe akşamı arkadaşlarla yemek var, masa ayırtmadan önce"
+    },
+    {
+      "id": 2,
+      "title": "Gelecek kişi sayısını sor",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "kaç kişi geleceğini sor."
+    },
+    {
+      "id": 3,
+      "title": "Ceketin fermuarını tamirciye ver",
+      "deadline_text": "perşembe",
+      "deadline": "2026-12-24",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yarına kadar ya da en geç perşembe ceketin fermuarını tamirciye ver."
+    },
+    {
+      "id": 4,
+      "title": "Otobüs bileti al",
+      "deadline_text": "3 gün sonra",
+      "deadline": "2026-12-25",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "3 gün sonra şehir dışına otobüs bileti al."
+    },
+    {
+      "id": 5,
+      "title": "İnternet sağlayıcısını ara",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Ayrıca internet sağlayıcısını arayıp hız sorununu sor."
+    }
+  ],
+  "order": [
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ]
+  ]
+}

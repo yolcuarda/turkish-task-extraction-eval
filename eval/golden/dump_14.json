@@ -1,0 +1,76 @@
+{
+  "id": "dump_14",
+  "today": "2026-12-21",
+  "dump": "Bugün saat 5'te kuaföre git. Yarın sabah eczaneden ilaç al, ilaç bitiyor. Haftaya çarşamba teknik mülakat var, ondan önce algoritma sorularına bakmam lazım. Bir ara terlikleri değiştir.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Kuaföre git",
+      "deadline_text": "Bugün saat 5'te",
+      "deadline": "2026-12-21",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Bugün saat 5'te kuaföre git."
+    },
+    {
+      "id": 2,
+      "title": "Eczaneden ilaç al",
+      "deadline_text": "Yarın sabah",
+      "deadline": "2026-12-22",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yarın sabah eczaneden ilaç al, ilaç bitiyor."
+    },
+    {
+      "id": 3,
+      "title": "Teknik mülakata gir",
+      "deadline_text": "Haftaya çarşamba",
+      "deadline": "2026-12-30",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [
+        4
+      ],
+      "source_text": "Haftaya çarşamba teknik mülakat var,"
+    },
+    {
+      "id": 4,
+      "title": "Algoritma sorularına bak",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "ondan önce algoritma sorularına bakmam lazım."
+    },
+    {
+      "id": 5,
+      "title": "Terlikleri değiştir",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara terlikleri değiştir."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      5
+    ]
+  ]
+}

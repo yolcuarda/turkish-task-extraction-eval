@@ -1,0 +1,83 @@
+{
+  "id": "dump_10",
+  "today": "2026-12-17",
+  "dump": "Yarın postaneden amcaoğluna koli gönder ve eczaneden ilaç al. İki gün içinde telefon ekran koruyucusu taktır. Gelecek hafta pazartesi bahçedeki yaprakları topla. 19.12 ye kadar eski gazeteleri geri dönüşüme götür. Yeni yıl için ajanda alırım boşta kalırsam.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Postaneden koli gönder",
+      "deadline_text": "Yarın",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yarın postaneden amcaoğluna koli gönder"
+    },
+    {
+      "id": 2,
+      "title": "Eczaneden ilaç al",
+      "deadline_text": "Yarın",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "eczaneden ilaç al."
+    },
+    {
+      "id": 3,
+      "title": "Telefon ekran koruyucusu taktır",
+      "deadline_text": "İki gün içinde",
+      "deadline": "2026-12-19",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "İki gün içinde telefon ekran koruyucusu taktır."
+    },
+    {
+      "id": 4,
+      "title": "Bahçedeki yaprakları topla",
+      "deadline_text": "Gelecek hafta pazartesi",
+      "deadline": "2026-12-21",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Gelecek hafta pazartesi bahçedeki yaprakları topla."
+    },
+    {
+      "id": 5,
+      "title": "Eski gazeteleri geri dönüşüme götür",
+      "deadline_text": "19.12 ye kadar",
+      "deadline": "2026-12-19",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "19.12 ye kadar eski gazeteleri geri dönüşüme götür."
+    },
+    {
+      "id": 6,
+      "title": "Ajanda al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yeni yıl için ajanda alırım boşta kalırsam."
+    }
+  ],
+  "order": [
+    [
+      1,
+      2
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4
+    ],
+    [
+      6
+    ]
+  ]
+}

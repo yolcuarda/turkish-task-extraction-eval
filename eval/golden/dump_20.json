@@ -1,0 +1,74 @@
+{
+  "id": "dump_20",
+  "today": "2026-12-31",
+  "dump": "bugun aksam misafir geliyor masayi kur sandalyeleri salona tasi yarin ogleye kadar cop kutularini disari cikar 6 ocak ta ders kaydi basliyor mutlaka sistemde kaydol haftaya persembe ofis kartini yenilet bi ara balkon lambasini degistir",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Masayı kur",
+      "deadline_text": "bugun aksam",
+      "deadline": "2026-12-31",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bugun aksam misafir geliyor masayi kur sandalyeleri salona tasi"
+    },
+    {
+      "id": 2,
+      "title": "Çöp kutularını dışarı çıkar",
+      "deadline_text": "yarin ogleye kadar",
+      "deadline": "2027-01-01",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "yarin ogleye kadar cop kutularini disari cikar"
+    },
+    {
+      "id": 3,
+      "title": "Derse kaydol",
+      "deadline_text": "6 ocak ta",
+      "deadline": "2027-01-06",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "6 ocak ta ders kaydi basliyor mutlaka sistemde kaydol"
+    },
+    {
+      "id": 4,
+      "title": "Ofis kartını yenilet",
+      "deadline_text": "haftaya persembe",
+      "deadline": "2027-01-07",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "haftaya persembe ofis kartini yenilet"
+    },
+    {
+      "id": 5,
+      "title": "Balkon lambasını değiştir",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bi ara balkon lambasini degistir"
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ]
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "dump_06",
+  "today": "2026-12-12",
+  "dump": "Pazar günü misafir geliyor, önce balkonu süpür sonra yerleri sil. Salı gününe kadar lastik değişimi için randevu al. Temizlik malzemesi: çamaşır suyu, bulaşık tableti, sünger. Pazartesi hallederim. Mutfak musluğu damlatıyor, tesisatçıyı ara bir ara.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Balkonu süpür",
+      "deadline_text": "Pazar günü",
+      "deadline": "2026-12-13",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Pazar günü misafir geliyor, önce balkonu süpür"
+    },
+    {
+      "id": 2,
+      "title": "Yerleri sil",
+      "deadline_text": "Pazar günü",
+      "deadline": "2026-12-13",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [
+        1
+      ],
+      "source_text": "sonra yerleri sil."
+    },
+    {
+      "id": 3,
+      "title": "Lastik değişimi için randevu al",
+      "deadline_text": "Salı gününe kadar",
+      "deadline": "2026-12-15",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Salı gününe kadar lastik değişimi için randevu al."
+    },
+    {
+      "id": 4,
+      "title": "Temizlik malzemesi al",
+      "deadline_text": "Pazartesi",
+      "deadline": "2026-12-14",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Temizlik malzemesi: çamaşır suyu, bulaşık tableti, sünger. Pazartesi hallederim."
+    },
+    {
+      "id": 5,
+      "title": "Tesisatçıyı ara",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Mutfak musluğu damlatıyor, tesisatçıyı ara bir ara."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      5
+    ]
+  ]
+}

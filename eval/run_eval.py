@@ -1,0 +1,209 @@
+import argparse
+import json
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from eval.metrics import aggregate, evaluate_dump, real_embedder
+from eval.schema import GoldenDump, GuideRecord, JudgeRecord
+from planner.config import ROOT, settings
+from planner.extract import extract_tasks
+from planner.guide import generate_guide
+from planner.llm import LLMError
+from planner.ollama_server import ensure_ollama
+from planner.schemas import Task
+
+
+def log_line_count() -> int:
+    path = settings.logging.path
+    if not path.exists():
+        return 0
+    with path.open(encoding="utf-8") as f:
+        return sum(1 for _ in f)
+
+
+def new_extract_record(before: int) -> dict | None:
+    path = settings.logging.path
+    if not path.exists():
+        return None
+    with path.open(encoding="utf-8") as f:
+        lines = f.read().splitlines()[before:]
+    records = [json.loads(line) for line in lines if line.strip()]
+    records = [r for r in records if r.get("purpose") == "extract"]
+    return records[-1] if records else None
+
+
+def load_golden(golden_dir: Path, limit: int | None) -> list[GoldenDump]:
+    files = sorted(golden_dir.glob("dump_*.json"))
+    if limit is not None:
+        files = files[:limit]
+    return [GoldenDump.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
+
+
+def fmt(v: float | int | None, pct: bool = True) -> str:
+    if v is None:
+        return "-"
+    if isinstance(v, int):
+        return str(v)
+    return f"{v * 100:.1f}%" if pct else f"{v:.3f}"
+
+
+def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None) -> str:
+    lines = [
+        f"# Eval run {name}",
+        "",
+        f"model: {settings.llm.model} | embed: {settings.eval.embed_model} | threshold: {settings.eval.match_threshold} | dumps: {agg['dumps']}",
+        "",
+        "## Toplam",
+        "",
+        "| metrik | değer |",
+        "|---|---|",
+        f"| coverage | {fmt(agg['coverage'])} |",
+        f"| oversplit | {fmt(agg['oversplit'])} |",
+        f"| spurious | {fmt(agg['spurious'])} |",
+        f"| deadline_text doğruluğu | {fmt(agg['deadline_text_acc'])} |",
+        f"| date izole | {fmt(agg['date_isolated_acc'])} |",
+        f"| date uçtan uca | {fmt(agg['date_e2e_acc'])} |",
+        f"| schema ilk deneme | {fmt(agg['schema_first_try'])} |",
+        f"| schema final | {fmt(agg['schema_final'])} |",
+        f"| tau-b (golden alanlar) | {fmt(agg['tau_gold_mean'], False)} (tanımsız: {agg['tau_gold_undefined']}) |",
+        f"| tau-b (extract alanlar) | {fmt(agg['tau_extract_mean'], False)} (tanımsız: {agg['tau_extract_undefined']}) |",
+        f"| bağımlılık ihlali | {agg['violations']} |",
+    ]
+    if judge_agg:
+        for k, v in judge_agg.items():
+            lines.append(f"| judge: {k} | {fmt(v, False)} |")
+    lines += [
+        "",
+        "## Dump başına",
+        "",
+        "| dump | gold | pred | eşleşen | oversplit | spurious | dl_text | date iso | date e2e | tau gold | tau extract | ihlal | schema ilk/final |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['dump_id']} | {r['n_gold']} | {r['n_pred']} | {r['matched']} | {r['oversplit_n']} | {r['spurious_n']} "
+            f"| {r['deadline_text_ok']}/{r['matched']} | {r['date_iso_ok']}/{r['date_iso_n']} | {r['date_e2e_ok']}/{r['date_e2e_n']} "
+            f"| {fmt(r['tau_gold'], False)} | {fmt(r['tau_extract'], False)} | {r['violations']} "
+            f"| {int(r['first_try'])}/{int(r['final_ok'])} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def run_judge(records: list[GuideRecord], judge_model: str | None, out_path: Path) -> dict:
+    from eval.judge import rule_checks, score_guides
+
+    scores = score_guides(records, model=judge_model)
+    model = judge_model or settings.judge.model
+    with out_path.open("w", encoding="utf-8") as f:
+        for rec, sc in zip(records, scores):
+            f.write(JudgeRecord(dump_id=rec.dump_id, task_id=rec.task_id, model=model, score=sc).model_dump_json() + "\n")
+    if not scores:
+        return {}
+    n = len(scores)
+    agg = {
+        "first_step_concrete": sum(s.first_step_concrete for s in scores) / n,
+        "coherence": sum(s.coherence for s in scores) / n,
+        "relevance": sum(s.relevance for s in scores) / n,
+        "fabrication rate": sum(s.fabrication for s in scores) / n,
+    }
+    checks = [rule_checks(r.guide) for r in records]
+    for key in checks[0]:
+        agg[f"rule {key}"] = sum(c[key] for c in checks) / n
+    return agg
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="eval.run_eval")
+    ap.add_argument("--no-judge", action="store_true")
+    ap.add_argument("--judge", default=None)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--golden-dir", type=Path, default=ROOT / "eval" / "golden")
+    args = ap.parse_args(argv)
+
+    dumps = load_golden(args.golden_dir, args.limit)
+    if not dumps:
+        print(f"Golden dosyası bulunamadı: {args.golden_dir}", file=sys.stderr)
+        return 2
+
+    ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    name = f"{stamp}_{settings.llm.model.replace(':', '-')}"
+    run_dir = ROOT / "eval" / "runs" / name
+    run_dir.mkdir(parents=True, exist_ok=True)
+    results_dir = ROOT / "results"
+    results_dir.mkdir(exist_ok=True)
+
+    rows: list[dict] = []
+    records: list[GuideRecord] = []
+    t0 = time.perf_counter()
+    with (run_dir / "extractions.jsonl").open("w", encoding="utf-8") as ext_f:
+        for g in dumps:
+            before = log_line_count()
+            pred: list[Task] = []
+            error = None
+            try:
+                pred = list(extract_tasks(g.dump).tasks)
+            except LLMError as exc:
+                error = str(exc)
+            rec = new_extract_record(before)
+            final_ok = error is None and bool(rec and rec["ok"])
+            first_try = final_ok and rec["retries"] == 0
+            row, ranking = evaluate_dump(g, pred, real_embedder, settings.scoring, settings.eval.match_threshold)
+            row.update(dump_id=g.id, first_try=first_try, final_ok=final_ok)
+            rows.append(row)
+            ext_f.write(
+                json.dumps(
+                    {
+                        "dump_id": g.id,
+                        "ok": final_ok,
+                        "retries": rec["retries"] if rec else None,
+                        "error": error,
+                        "tasks": [t.model_dump(mode="json") for t in pred],
+                        "pairs": row["pairs"],
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+            for rt in ranking.tasks[: settings.eval.guide_top_k]:
+                try:
+                    guide = generate_guide(rt, g.today)
+                except LLMError:
+                    continue
+                records.append(
+                    GuideRecord(
+                        dump_id=g.id,
+                        task_id=rt.id,
+                        title=rt.title,
+                        source_text=rt.source_text,
+                        deadline=rt.deadline,
+                        effort=rt.effort,
+                        guide=guide,
+                    )
+                )
+            print(f"{g.id}: pred={len(pred)} gold={len(g.tasks)} matched={row['matched']} ok={final_ok}", flush=True)
+
+    with (run_dir / "guides.jsonl").open("w", encoding="utf-8") as f:
+        for r in records:
+            f.write(r.model_dump_json() + "\n")
+
+    judge_agg = None
+    if not args.no_judge:
+        judge_agg = run_judge(records, args.judge, run_dir / "judge.jsonl")
+
+    agg = aggregate(rows)
+    for r in rows:
+        r.pop("pairs", None)
+    (run_dir / "metrics.json").write_text(
+        json.dumps({"total": agg, "judge": judge_agg, "per_dump": rows}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg), encoding="utf-8")
+    print(f"run: {run_dir}\nresults: {results_dir / (name + '.md')}\nwall: {time.perf_counter() - t0:.0f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

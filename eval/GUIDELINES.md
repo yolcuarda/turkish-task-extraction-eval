@@ -1,0 +1,174 @@
+# Golden etiketleme kuralları (H1 onaylı, 2026-12-04)
+
+Bu dosya M2 golden setinin nasıl etiketleneceğini tanımlar. Taslağı M2-W1 üretir, Arda düzeltir. Kurallar `prompts/extract_v1.md` ile tutarlıdır; bilinçli sapmalar bölüm 10'da.
+
+## 0. Format
+
+Her dump bir `eval/golden/dump_XX.json` dosyasıdır (`eval/schema.py` → `GoldenDump`):
+
+- `id`: `dump_XX`
+- `today`: ISO tarih, dump'a özel sabit. Haftanın farklı günleri ve yıl sonu (28–31 Aralık) kullanılır.
+- `dump`: ham Türkçe metin.
+- `tasks`: `Task` alanları + `deadline` (gold tarih, ISO veya `null`).
+- `order`: golden sıra, eşitlik grupları listesi (`list[list[int]]`). Bkz. bölüm 8.
+
+## 1. Kirlenme (contamination) kuralı
+
+Golden dump'lar aşağıdaki işleri (aynı nesne, aynı eylem) içermez:
+
+- `extract_v1.md` few-shot örnekleri: sunum/slayt, kargo teslim alma, pencere silme, rapor bitirme, dişçi, fizik sınavı/dinamik, kira, şablon/dosya yükleme, dolap düzenleme.
+- M1 smoke test dump'ları (`planner/extract.py` `DUMPS`): vize/ağaçlar, staj başvurusu/CV, oda toplama, anneyi arama, diş randevusu, kira, proje teslimi/veri seti/model eğitimi, market alışverişi, fatura yatırma, Kassel/Erasmus maili ve belgeleri, spor salonu kaydı, makine öğrenmesi ödevi/lineer cebir, doğum günü hediyesi, kütüphane kitabı iadesi.
+- M2 ablation için yazılacak yeni few-shot örnekleri golden'dan seçilmez.
+
+Zaman ifadeleri ve kalıplar ("cumaya kadar", "ondan önce", "bir ara") serbesttir; yasak olan aynı işin tekrar kullanılması. Gerçek kişi, kurum, telefon, adres yok.
+
+## 2. Ayrı iş mi, alt adım mı
+
+Temel soru: **Bu madde, dump'taki başka bir işi bitirmek için mi yapılıyor?**
+
+- Evet ve metinde sıralama kelimesi yok → alt adım. Ana işle **tek task** olur; `source_text` iki parçayı da kapsar. "X için gerekli/lazım" da bu gruptadır.
+- `source_text` dump'tan birebir kopyadır. Parçalar bitişik değilse (alt adım veya tekrar başka cümlede) aralarına ` … ` (boşluk, U+2026, boşluk) konur; her parça dump'ta birebir geçer.
+- Hayır, kendi başına bir sonucu var → **ayrı task**.
+- İstisna (extract_v1 kural 2): metin iki işi açıkça `önce`, `ondan önce`, `sonra`, `-meden önce`, `-dikten sonra` ile sıralıyorsa **iki task + depends_on**. Bu istisna, ikinci madde aslında alt adım olsa bile geçerlidir. Kelime kuralı yargıyı ezer; etiketçiler arası tutarlılık için böyle.
+
+| Dump parçası | Golden | Neden |
+|---|---|---|
+| "Kimya vizesi salı, asitler bazlar konusunu bitirmem lazım" | 1 task: "Kimya vizesine çalış" | konu, vizenin alt adımı |
+| "Kimya vizesi için asitler bazlar notları gerekli" | 1 task | `için` → alt adım |
+| "Kimya vizesine çalış, ama önce asitler bazlar notlarını arkadaştan al" | 2 task, vize → notlar | `önce` istisnası |
+| "Noterden vekaletname al ve bisikleti tamirciye götür" | 2 task | aynı cümle, ilgisiz iki iş |
+| "Eczane: vitamin, yara bandı, el kremi" | 1 task: "Eczaneden alışveriş yap" | tek çıkışta yapılan liste |
+| "Bankaya gidip hesap özeti al. … Bankaya da uğramam lazım bu arada" | 1 task | aynı iş iki kez anılmış |
+| "Pazartesi istatistik vizesi var" | 1 task: "İstatistik vizesine çalış" | olay, kullanıcıdan eylem gerektiriyor |
+| "Perşembe ofiste toplantı var, sunacağım" | 1 task: "Toplantı sunumunu hazırla" | olay + eylem |
+| "Kuzenim cumartesi geliyor" | task yok | eylem yok, bilgi |
+| "Kuzenim cumartesi geliyor, misafir yatağını hazırla" | 1 task: "Misafir yatağını hazırla", deadline "cumartesi" | eylem var |
+| "Bir ara bisikletin zincirini yağla" | 1 task | belirsiz/düşük öncelikli işler de iştir |
+| "Çok yorgunum, hiçbir şey yetişmeyecek" | task yok | duygu, eylem yok |
+
+`title`: kısa Türkçe eylem cümlesi, deadline içermez, ana isim korunur ("Çalış" değil "İstatistik vizesine çalış"). Eşleştirme e5 ile title üzerinden yapıldığı için ayırt edici isim şart.
+
+## 3. deadline_text
+
+Metindeki zaman ifadesinin **birebir kopyası** (harf, büyük/küçük harf, ek aynen). Metrik casefold + strip eşitliği olduğu için span kuralı deterministik olmalı:
+
+**Span kuralı:** ilk zaman kelimesinden (gün adı, tarih, `bugün/yarın/haftaya/gelecek hafta/N gün`) başlar, bitişik zaman parçalarıyla biter: `günü`, gün bölümü (`sabah`, `akşam`, `öğlen`), saat (`saat 5'te`), `kadar`, `içinde`, `sonra` (sayı ifadesinde). Öndeki niteleyiciler (`en geç`, `mutlaka`, `ancak`) dahil edilmez.
+
+| Metin | deadline_text |
+|---|---|
+| "Cuma günü teslim" | `Cuma günü` |
+| "cumaya kadar bitir" | `cumaya kadar` |
+| "yarın sabah ara" | `yarın sabah` |
+| "yarın saat 5'te randevu" | `yarın saat 5'te` |
+| "en geç perşembe gönder" | `perşembe` |
+| "15 aralığa kadar servise bırak" | `15 aralığa kadar` |
+| "3 gün içinde dönüş yap" | `3 gün içinde` |
+| "haftaya çarşamba" | `haftaya çarşamba` |
+| "hafta sonuna kadar" | `hafta sonuna kadar` |
+| "Mutlaka yarın harcı yatır" | `yarın` |
+| "ondan önce notları…" | `null` (sıralama, deadline değil) |
+| "bir ara", "yakında", "en kısa sürede", "boş vaktimde" | `null` (zaman noktası değil) |
+
+Özel durumlar:
+
+- **Bir ifade iki işe ait:** "Yarın bankaya git ve noterden belgeyi al" → iki task da `Yarın` alır. Bu durumda ikinci task'ın `deadline_text`'i kendi `source_text`'inde geçmeyebilir; dump'ta geçmesi yeterli.
+- **Bir işte iki ifade:** son kabul edilebilir tarih seçilir; `en geç` işaretli olan varsa o. "Ödevi yarın ya da en geç cuma gönder" → `cuma`.
+- **Olaydan gelen deadline:** "Pazartesi vize var, çalışmam lazım" → çalışma task'ı `Pazartesi` alır.
+- Kapsam dışı ifadeler (`hafta sonu`, `ay sonu`) de birebir kopyalanır; tarih hesabı bölüm 4'te.
+
+## 4. Gold deadline (tarih)
+
+Tarih **elle**, PLAN.md bölüm 0'daki kurallarla hesaplanır. `planner/dates.py` ile üretilmez ve onunla "düzeltilmez"; yoksa izole date metriği kodu kendisiyle test eder. Etiketleme bittikten sonra `dates.py` ile fark listesi çıkarılabilir; her fark elle tekrar kontrol edilir, otomatik üzerine yazılmaz.
+
+| Durum | gold deadline | Örnek (today = 2026-12-09 Çarşamba) |
+|---|---|---|
+| Kapsam içi | gerçek tarih | `cumaya kadar` → 2026-12-11; `haftaya pazartesi` → 2026-12-14 |
+| Bugünün gün adı | bugün | `çarşamba` → 2026-12-09 |
+| Kapsam içi, bozuk yazım (ASCII, typo) | **gerçek tarih** | `persembe` → 2026-12-10; `cumaya kdr` → 2026-12-11 |
+| Kapsam dışı (tasarım gereği) | `null` | `hafta sonu`, `ay sonu`, `dün`, `geçen hafta` |
+| Mutlak, yılsız | today − 30 kuralı | today = 2026-12-03: `3 Kasım` → 2026-11-03 (gecikmiş), `2 Kasım` → 2027-11-02 |
+| deadline_text null | `null` | |
+
+Kapsam içi ama bozuk yazım bilerek gerçek tarih alır: sistemin bu vakayı kaçırması uçtan uca metrikte görünmeli (NOTES: ASCII sıklığı ölçülecek).
+
+## 5. Önem (importance)
+
+Önem, deadline yakınlığını **içermez**. Aciliyeti ranking hesaplar; önem ona ikinci kez eklenirse yakın deadline'lı işler iki kez sayılır.
+
+- **3:** açık aciliyet kelimesi (`mutlaka`, `acil`, `kesin`, `şart`), sınav/vize/final/quiz, iş mülakatı/görüşmesi, resmi teslim veya başvuru, gecikmesi ceza veya hak kaybı doğuran ödeme/yenileme (harç, vergi, abonelik, sigorta poliçesi, kimlik kartı/pasaport gibi resmi kimlik belgeleri). Ceza veya hak kaybı olmayan belge/kart yenileme (öğrenci kimliği, ofis kartı) 2'dir. Resmi evrak teslimi veya alımı (yurt, burs evrakı, öğrenci belgesi) ve hayatı etkileyen başvurular (ehliyet sınavı, pasaport) 3'tür; ders içi imza/onay işleri (laboratuvar defteri imzalatma) 2'dir.
+- **1:** açık düşüklük işareti (`bir ara`, `ayrıca`, `vakit olursa`, `boşta kalırsam`, `üşenmezsem`).
+- **2:** diğer her şey (varsayılan).
+
+Ön koşul task (depends_on hedefi) kendi önemini alır; ana işin önemini miras almaz. Miras ranking'in işi.
+
+## 6. Efor (effort)
+
+Tipik bir öğrencinin süresi. Kesin sınırlar:
+
+- **S:** ≤ 1 saat (telefon, mail, ödeme, kısa alışveriş, bir yere bir şey bırakma).
+- **M:** 1–6 saat (tek konu çalışma, ödev, doktor randevusu yol dahil, sunum hazırlığı, ev temizliği).
+- **L:** > 6 saat (bütün ders sınavı, proje, taşınma, çok bölümlü rapor).
+
+Metinde süre geçiyorsa o kullanılır ("2 saatlik iş" → M). Belirsizse M.
+
+## 7. depends_on
+
+- Yalnızca açık sıralama işaretiyle: `önce`, `ondan önce`, `sonra`, `-meden önce`, `-dikten sonra`. `için gerekli` işaret değildir (bölüm 2: alt adım, tek task).
+- Yön: liste, **bu task'tan önce bitmesi gereken** id'leri tutar. "A yap, ondan önce B yap" → A.depends_on = [B]. "Önce B, sonra A" → A.depends_on = [B]. "A yapmalıyım ama önce B" → önce B, sonra A: A.depends_on = [B]. "A yapmadan önce B" → A.depends_on = [B].
+- Alt alta/sırayla yazılmış olmak bağımlılık değildir.
+- Mantıksal ama işaretsiz bağımlılık etiketlenmez ("Konser bileti al. Cumartesi konsere git." → bağımlılık yok).
+- Yalnızca doğrudan bağımlılık; geçişli kenar eklenmez.
+
+## 8. Golden sıra (order)
+
+Golden sıra **insan yargısıdır**, `rank_tasks` çıktısı değildir. Ranking'i gold alanlarla çalıştırıp sıra üretmek Kendall tau'nun "golden alanlarla" varyantını otomatik 1.0 yapar ve metriği anlamsızlaştırır. M2-W1 taslak sırayı `rank_tasks` ile üretmez ve kontrol etmez; Arda düzeltirken de ranking çıktısına bakmaz.
+
+Soru: **"`today` sabahı bu listeye bakıyorum; işleri hangi sırayla ele alırım?"**
+
+- Format: eşitlik grupları listesi. `[[2], [3], [4, 5, 7], [6]]` → 2 önce, sonra 3, sonra 4/5/7 aralarında fark yok, sonra 6. Her id tam bir kez geçer.
+- Eşitlik grubu yalnızca gerçekten ayırt edilemeyen işler için. Bir tercih varsa ayrı grup.
+- Sert kısıt: gold `depends_on` asla ihlal edilmez. Bağımlı olunan iş, bağımlı işten **daha önceki** bir gruptadır (aynı grupta olamaz).
+- Gecikmiş işler önce.
+- Sonrası yargı: deadline'a kalan süre, eforun o süreye sığması, önem. Kapsam dışı ifadeler insan gibi okunur ("hafta sonu" bu hafta sonudur), çünkü sistemin bunu bilmemesinin maliyeti ölçülmek isteniyor.
+
+## 9. Tam örnek
+
+Kirlenme kuralına uygun, smoke test ve few-shot'larla çakışmaz.
+
+```json
+{
+  "id": "dump_example",
+  "today": "2026-12-09",
+  "dump": "Cumaya kadar algoritma ödevini teslim etmem lazım, ondan önce hocaya mail atıp 3. soruyu sormam gerek. Mutlaka yarın öğrenim harcını yatır. Haftaya pazartesi göz doktoru randevum var. Laptopu 15 aralığa kadar servise bırak. Bir ara bisikletin lastiğini şişir. Eczane: vitamin, yara bandı, el kremi. Veritabanı vizesi persembe, normalizasyon konusunu tekrar etmem lazım. Hafta sonu balkonu temizle.",
+  "tasks": [
+    {"id": 1, "title": "Algoritma ödevini teslim et", "deadline_text": "Cumaya kadar", "deadline": "2026-12-11", "importance": 3, "effort": "M", "depends_on": [2], "source_text": "Cumaya kadar algoritma ödevini teslim etmem lazım,"},
+    {"id": 2, "title": "Hocaya ödev sorusunu mail at", "deadline_text": null, "deadline": null, "importance": 2, "effort": "S", "depends_on": [], "source_text": "ondan önce hocaya mail atıp 3. soruyu sormam gerek."},
+    {"id": 3, "title": "Öğrenim harcını yatır", "deadline_text": "yarın", "deadline": "2026-12-10", "importance": 3, "effort": "S", "depends_on": [], "source_text": "Mutlaka yarın öğrenim harcını yatır."},
+    {"id": 4, "title": "Göz doktoru randevusuna git", "deadline_text": "Haftaya pazartesi", "deadline": "2026-12-14", "importance": 2, "effort": "M", "depends_on": [], "source_text": "Haftaya pazartesi göz doktoru randevum var."},
+    {"id": 5, "title": "Laptopu servise bırak", "deadline_text": "15 aralığa kadar", "deadline": "2026-12-15", "importance": 2, "effort": "S", "depends_on": [], "source_text": "Laptopu 15 aralığa kadar servise bırak."},
+    {"id": 6, "title": "Bisiklet lastiğini şişir", "deadline_text": null, "deadline": null, "importance": 1, "effort": "S", "depends_on": [], "source_text": "Bir ara bisikletin lastiğini şişir."},
+    {"id": 7, "title": "Eczaneden alışveriş yap", "deadline_text": null, "deadline": null, "importance": 2, "effort": "S", "depends_on": [], "source_text": "Eczane: vitamin, yara bandı, el kremi."},
+    {"id": 8, "title": "Veritabanı vizesine çalış", "deadline_text": "persembe", "deadline": "2026-12-10", "importance": 3, "effort": "M", "depends_on": [], "source_text": "Veritabanı vizesi persembe, normalizasyon konusunu tekrar etmem lazım."},
+    {"id": 9, "title": "Balkonu temizle", "deadline_text": "Hafta sonu", "deadline": null, "importance": 2, "effort": "M", "depends_on": [], "source_text": "Hafta sonu balkonu temizle."}
+  ],
+  "order": [[2], [3], [8], [1], [9], [4, 5, 7], [6]]
+}
+```
+
+Bu örnekte kullanılan kurallar:
+
+- 1↔2: `ondan önce` istisnası → iki task, 1 → 2. Task 2'nin önemi 2 (miras yok); sırada 1'den önceki grupta.
+- 3: `Mutlaka` span'e girmez, önem 3'ün kaynağıdır.
+- 4: olay + eylem → task; doktor yol dahil 1–6 saat → M.
+- 7: liste tek task.
+- 8: normalizasyon alt adım → tek task; ASCII `persembe` gerçek tarih alır.
+- 9: `Hafta sonu` kopyalanır, gold tarih `null`. Sırada insan gibi okunur (12–13 Aralık), bu yüzden 4'ten önce.
+- 2 en başta: 5 dakikalık iş, cevabı beklemek gerekiyor, 1 ona bağlı. 4 / 5 / 7 eşitlik grubu.
+
+## 10. H1 kararları ve bilinen sapmalar
+
+1. `için gerekli` → alt adım, tek task. extract_v1 kural 8 bunu bağımlılık işareti sayıyor; çelişki `extract_v2`'de giderilir, v1 yerinde değiştirilmez.
+2. Golden sıra eşitlik grupları ile (`list[list[int]]`); tau-b eşitlikleri doğrudan kullanır.
+3. İşaretsiz mantıksal bağımlılık etiketlenmez (prompt ile tutarlı).
+4. extract_v1 few-shot 1'de "Dişçiye telefon aç" işaretsiz olduğu hâlde önem 1; bu kurallarla 2. Few-shot düzeltmesi v2'ye.
+5. Kendall tau kendi implementasyonu; scipy yalnızca testte oracle olarak kullanılır (sentence-transformers ile transitif kurulu).

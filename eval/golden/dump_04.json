@@ -1,0 +1,74 @@
+{
+  "id": "dump_04",
+  "today": "2026-12-10",
+  "dump": "Araç muayenesini 15.12 ye kadar yaptır. Yoga matı sipariş et, 18/12 gününe kadar elimde olsun. Bugün öğleden sonra veterineri ara, kedi iştahsız. 1 Aralık'ta bitmesi gereken yurt evrağını hâlâ postalamadım, postala. Paltoyu kuru temizlemeden al.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Araç muayenesini yaptır",
+      "deadline_text": "15.12 ye kadar",
+      "deadline": "2026-12-15",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Araç muayenesini 15.12 ye kadar yaptır."
+    },
+    {
+      "id": 2,
+      "title": "Yoga matı sipariş et",
+      "deadline_text": "18/12 gününe kadar",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yoga matı sipariş et, 18/12 gününe kadar elimde olsun."
+    },
+    {
+      "id": 3,
+      "title": "Veterineri ara",
+      "deadline_text": "Bugün öğleden sonra",
+      "deadline": "2026-12-10",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bugün öğleden sonra veterineri ara, kedi iştahsız."
+    },
+    {
+      "id": 4,
+      "title": "Yurt evrağını postala",
+      "deadline_text": "1 Aralık'ta",
+      "deadline": "2026-12-01",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "1 Aralık'ta bitmesi gereken yurt evrağını hâlâ postalamadım, postala."
+    },
+    {
+      "id": 5,
+      "title": "Paltoyu kuru temizlemeden al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Paltoyu kuru temizlemeden al."
+    }
+  ],
+  "order": [
+    [
+      4
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      5
+    ]
+  ]
+}

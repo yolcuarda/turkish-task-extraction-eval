@@ -1,0 +1,89 @@
+{
+  "id": "dump_17",
+  "today": "2026-12-28",
+  "dump": "Pazartesi günü akşam kamp çantasını topla, ama önce çadırın fermuarını kontrol et. 3 Ocak'a kadar sınav takvimini çıkar. Haftaya cuma ders kayıt formunu danışmana ilet. Yarın sabah düğün davetine cevap yaz. Bir ara bahçe hortumunu topla.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Kamp çantasını topla",
+      "deadline_text": "Pazartesi günü akşam",
+      "deadline": "2026-12-28",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [
+        2
+      ],
+      "source_text": "Pazartesi günü akşam kamp çantasını topla,"
+    },
+    {
+      "id": 2,
+      "title": "Çadırın fermuarını kontrol et",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "ama önce çadırın fermuarını kontrol et."
+    },
+    {
+      "id": 3,
+      "title": "Sınav takvimini çıkar",
+      "deadline_text": "3 Ocak'a kadar",
+      "deadline": "2027-01-03",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "3 Ocak'a kadar sınav takvimini çıkar."
+    },
+    {
+      "id": 4,
+      "title": "Ders kayıt formunu danışmana ilet",
+      "deadline_text": "Haftaya cuma",
+      "deadline": "2027-01-08",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Haftaya cuma ders kayıt formunu danışmana ilet."
+    },
+    {
+      "id": 5,
+      "title": "Düğün davetine cevap yaz",
+      "deadline_text": "Yarın sabah",
+      "deadline": "2026-12-29",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yarın sabah düğün davetine cevap yaz."
+    },
+    {
+      "id": 6,
+      "title": "Bahçe hortumunu topla",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara bahçe hortumunu topla."
+    }
+  ],
+  "order": [
+    [
+      2
+    ],
+    [
+      1
+    ],
+    [
+      5
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      6
+    ]
+  ]
+}

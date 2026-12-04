@@ -1,0 +1,89 @@
+{
+  "id": "dump_08",
+  "today": "2026-12-14",
+  "dump": "yarin sabah 9 da dr randevusu var ondan once saglik karnesini bul. 10 aralik ta bitmesi gereken burs formunu hala vermedim acil ver. persembe lab foyunu doldur. 3 gun sonra odunc aldigim sarj aletini arkadasa ver. bi ara ders notlarini yazdir",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Doktor randevusuna git",
+      "deadline_text": "yarin sabah 9 da",
+      "deadline": "2026-12-15",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [
+        2
+      ],
+      "source_text": "yarin sabah 9 da dr randevusu var"
+    },
+    {
+      "id": 2,
+      "title": "Sağlık karnesini bul",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "ondan once saglik karnesini bul."
+    },
+    {
+      "id": 3,
+      "title": "Burs formunu ver",
+      "deadline_text": "10 aralik ta",
+      "deadline": "2026-12-10",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "10 aralik ta bitmesi gereken burs formunu hala vermedim acil ver."
+    },
+    {
+      "id": 4,
+      "title": "Lab föyünü doldur",
+      "deadline_text": "persembe",
+      "deadline": "2026-12-17",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "persembe lab foyunu doldur."
+    },
+    {
+      "id": 5,
+      "title": "Şarj aletini arkadaşa ver",
+      "deadline_text": "3 gun sonra",
+      "deadline": "2026-12-17",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "3 gun sonra odunc aldigim sarj aletini arkadasa ver."
+    },
+    {
+      "id": 6,
+      "title": "Ders notlarını yazdır",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "bi ara ders notlarini yazdir"
+    }
+  ],
+  "order": [
+    [
+      3
+    ],
+    [
+      2
+    ],
+    [
+      1
+    ],
+    [
+      4
+    ],
+    [
+      5
+    ],
+    [
+      6
+    ]
+  ]
+}

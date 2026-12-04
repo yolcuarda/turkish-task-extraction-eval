@@ -1,0 +1,96 @@
+{
+  "id": "dump_16",
+  "today": "2026-12-23",
+  "dump": "Perşembe halıyı yıkamaya ver. Cuma sabahı fırından ekmek ve börek al. Hafta sonu eski eşyaları bağışla, kutular garajda. Ay sonuna kadar araç lastik basıncını kontrol ettir. Yeni yıl için masa takvimi al. Bir ara telefon rehberini temizle. Boşta kalırsam çekmeceleri düzenle.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Halıyı yıkamaya ver",
+      "deadline_text": "Perşembe",
+      "deadline": "2026-12-24",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Perşembe halıyı yıkamaya ver."
+    },
+    {
+      "id": 2,
+      "title": "Fırından ekmek ve börek al",
+      "deadline_text": "Cuma sabahı",
+      "deadline": "2026-12-25",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Cuma sabahı fırından ekmek ve börek al."
+    },
+    {
+      "id": 3,
+      "title": "Eski eşyaları bağışla",
+      "deadline_text": "Hafta sonu",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Hafta sonu eski eşyaları bağışla, kutular garajda."
+    },
+    {
+      "id": 4,
+      "title": "Araç lastik basıncını kontrol ettir",
+      "deadline_text": "Ay sonuna kadar",
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Ay sonuna kadar araç lastik basıncını kontrol ettir."
+    },
+    {
+      "id": 5,
+      "title": "Masa takvimi al",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Yeni yıl için masa takvimi al."
+    },
+    {
+      "id": 6,
+      "title": "Telefon rehberini temizle",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara telefon rehberini temizle."
+    },
+    {
+      "id": 7,
+      "title": "Çekmeceleri düzenle",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Boşta kalırsam çekmeceleri düzenle."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      6,
+      7
+    ]
+  ]
+}

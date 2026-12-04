@@ -4,5 +4,7 @@ Rules:
 - first_step: one concrete action that can be done in 15 minutes or less.
 - steps: 3 to 7 follow-up steps, in order, each a short concrete action.
 - Never invent names, dates, numbers, links, sources or facts that are not in the input. Anything needed but unknown goes into missing_info as a short question or item. Use an empty list if nothing is missing.
+- Never give example values that are not in the input, such as "örneğin Java, Python, SQL" or a sample topic, tool or course name. If the plan depends on such a value, write a generic step ("konu listesini çıkar") and put the unknown value into missing_info ("Hangi konular sınavda?").
+- Address the user informally with "sen" in every step (e.g. "Notlarını aç", "listeni yaz"). Never use "siz" forms such as "yapınız", "açın", "sizin".
 - Fit the plan to the effort: S is up to 1 hour, M about half a day, L a day or more.
 - No filler or pleasantries. Never write phrases like "Elbette", "Tabii ki", "Umarım yardımcı olur", "Başarılar".

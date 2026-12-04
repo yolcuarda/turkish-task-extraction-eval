@@ -1,0 +1,61 @@
+{
+  "id": "dump_11",
+  "today": "2026-12-18",
+  "dump": "Pasaport yenileme başvurusunu 12.01.2027 tarihine kadar yap. Ehliyet sınavı randevusunu 5 Ocak'a kadar al. Cuma akşamı fırını temizle. Üç gün sonra blenderi servise götür.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Pasaport yenileme başvurusunu yap",
+      "deadline_text": "12.01.2027 tarihine kadar",
+      "deadline": "2027-01-12",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Pasaport yenileme başvurusunu 12.01.2027 tarihine kadar yap."
+    },
+    {
+      "id": 2,
+      "title": "Ehliyet sınavı randevusu al",
+      "deadline_text": "5 Ocak'a kadar",
+      "deadline": "2027-01-05",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Ehliyet sınavı randevusunu 5 Ocak'a kadar al."
+    },
+    {
+      "id": 3,
+      "title": "Fırını temizle",
+      "deadline_text": "Cuma akşamı",
+      "deadline": "2026-12-18",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Cuma akşamı fırını temizle."
+    },
+    {
+      "id": 4,
+      "title": "Blenderi servise götür",
+      "deadline_text": "Üç gün sonra",
+      "deadline": "2026-12-21",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Üç gün sonra blenderi servise götür."
+    }
+  ],
+  "order": [
+    [
+      3
+    ],
+    [
+      4
+    ],
+    [
+      2
+    ],
+    [
+      1
+    ]
+  ]
+}

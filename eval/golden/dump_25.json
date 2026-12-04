@@ -1,0 +1,161 @@
+{
+  "id": "dump_25",
+  "today": "2026-12-02",
+  "dump": "Çarşamba akşamı basketbol maçına gideceğim, forma ve ayakkabıları hazırla. Perşembeye kadar sigorta belgesinin fotokopisini çektir. Cuma günü kuzenle sinema var, biletleri sen al diyor. Pazartesi sabahı bahçe sulama sistemini kontrol et. 4 gün sonra eve su sayacı okuyucusu gelecek, sayaç yerini kapıdan görünür yap. Yarından sonra öğrenci toplulukları toplantısına katıl. Haftaya salı berbere git. Gelecek hafta cuma ev arkadaşlarla eşya listesi çıkarılacak, kendi listemi hazırlamam lazım. Ay sonuna kadar eski çantaları ilana ver. Hafta sonu çamaşır askısını monte et. Bir ara mutfaktaki kırık bardakları at. Vakit olursa eski fotoğrafları albüme diz. Çok yoğun bir hafta, nefes alamıyorum.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Basketbol maçı için forma ve ayakkabıları hazırla",
+      "deadline_text": "Çarşamba akşamı",
+      "deadline": "2026-12-02",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Çarşamba akşamı basketbol maçına gideceğim, forma ve ayakkabıları hazırla."
+    },
+    {
+      "id": 2,
+      "title": "Sigorta belgesinin fotokopisini çektir",
+      "deadline_text": "Perşembeye kadar",
+      "deadline": "2026-12-03",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Perşembeye kadar sigorta belgesinin fotokopisini çektir."
+    },
+    {
+      "id": 3,
+      "title": "Sinema için biletleri al",
+      "deadline_text": "Cuma günü",
+      "deadline": "2026-12-04",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Cuma günü kuzenle sinema var, biletleri sen al diyor."
+    },
+    {
+      "id": 4,
+      "title": "Bahçe sulama sistemini kontrol et",
+      "deadline_text": "Pazartesi sabahı",
+      "deadline": "2026-12-07",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Pazartesi sabahı bahçe sulama sistemini kontrol et."
+    },
+    {
+      "id": 5,
+      "title": "Sayaç yerini kapıdan görünür yap",
+      "deadline_text": "4 gün sonra",
+      "deadline": "2026-12-06",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "4 gün sonra eve su sayacı okuyucusu gelecek, sayaç yerini kapıdan görünür yap."
+    },
+    {
+      "id": 6,
+      "title": "Öğrenci toplulukları toplantısına katıl",
+      "deadline_text": "Yarından sonra",
+      "deadline": "2026-12-04",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Yarından sonra öğrenci toplulukları toplantısına katıl."
+    },
+    {
+      "id": 7,
+      "title": "Berbere git",
+      "deadline_text": "Haftaya salı",
+      "deadline": "2026-12-08",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Haftaya salı berbere git."
+    },
+    {
+      "id": 8,
+      "title": "Eşya listesini hazırla",
+      "deadline_text": "Gelecek hafta cuma",
+      "deadline": "2026-12-11",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Gelecek hafta cuma ev arkadaşlarla eşya listesi çıkarılacak, kendi listemi hazırlamam lazım."
+    },
+    {
+      "id": 9,
+      "title": "Eski çantaları ilana ver",
+      "deadline_text": "Ay sonuna kadar",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Ay sonuna kadar eski çantaları ilana ver."
+    },
+    {
+      "id": 10,
+      "title": "Çamaşır askısını monte et",
+      "deadline_text": "Hafta sonu",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Hafta sonu çamaşır askısını monte et."
+    },
+    {
+      "id": 11,
+      "title": "Kırık bardakları at",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Bir ara mutfaktaki kırık bardakları at."
+    },
+    {
+      "id": 12,
+      "title": "Eski fotoğrafları albüme diz",
+      "deadline_text": null,
+      "deadline": null,
+      "importance": 1,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Vakit olursa eski fotoğrafları albüme diz."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      10
+    ],
+    [
+      5
+    ],
+    [
+      4
+    ],
+    [
+      7
+    ],
+    [
+      8
+    ],
+    [
+      9
+    ],
+    [
+      11,
+      12
+    ]
+  ]
+}

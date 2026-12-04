@@ -1,0 +1,74 @@
+{
+  "id": "dump_21",
+  "today": "2026-11-19",
+  "dump": "25.11.2026 tarihine kadar laboratuvar defterini imzalat. Grafik tasarım ödevini cuma ya da en geç pazartesi hocaya gönder. Ay sonuna kadar eski telefonu sıfırlayıp sat. 15/12 ye kadar öğrenci belgesi çıkar. 3 Kasım'da bitmesi gereken kitap özetini hâlâ yazmadım, yaz.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Laboratuvar defterini imzalat",
+      "deadline_text": "25.11.2026 tarihine kadar",
+      "deadline": "2026-11-25",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "25.11.2026 tarihine kadar laboratuvar defterini imzalat."
+    },
+    {
+      "id": 2,
+      "title": "Grafik tasarım ödevini hocaya gönder",
+      "deadline_text": "pazartesi",
+      "deadline": "2026-11-23",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Grafik tasarım ödevini cuma ya da en geç pazartesi hocaya gönder."
+    },
+    {
+      "id": 3,
+      "title": "Eski telefonu sat",
+      "deadline_text": "Ay sonuna kadar",
+      "deadline": null,
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Ay sonuna kadar eski telefonu sıfırlayıp sat."
+    },
+    {
+      "id": 4,
+      "title": "Öğrenci belgesi çıkar",
+      "deadline_text": "15/12 ye kadar",
+      "deadline": "2026-12-15",
+      "importance": 3,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "15/12 ye kadar öğrenci belgesi çıkar."
+    },
+    {
+      "id": 5,
+      "title": "Kitap özetini yaz",
+      "deadline_text": "3 Kasım'da",
+      "deadline": "2026-11-03",
+      "importance": 2,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "3 Kasım'da bitmesi gereken kitap özetini hâlâ yazmadım, yaz."
+    }
+  ],
+  "order": [
+    [
+      5
+    ],
+    [
+      2
+    ],
+    [
+      1
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ]
+  ]
+}

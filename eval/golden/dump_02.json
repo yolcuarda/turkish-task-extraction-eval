@@ -1,0 +1,61 @@
+{
+  "id": "dump_02",
+  "today": "2026-12-08",
+  "dump": "Salı günü mikroekonomi ödevi teslim, grafikleri çizmem gerek. Cumartesi'ye kadar komşuya ödünç aldığım matkabı geri ver. Haftaya persembe vesikalık fotoğraf çektir. Pazartesiye akvaryumun suyunu değiştir. Su anda cok yorgunum ama devam.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Mikroekonomi ödevini teslim et",
+      "deadline_text": "Salı günü",
+      "deadline": "2026-12-08",
+      "importance": 3,
+      "effort": "M",
+      "depends_on": [],
+      "source_text": "Salı günü mikroekonomi ödevi teslim, grafikleri çizmem gerek."
+    },
+    {
+      "id": 2,
+      "title": "Matkabı komşuya geri ver",
+      "deadline_text": "Cumartesi'ye kadar",
+      "deadline": "2026-12-12",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Cumartesi'ye kadar komşuya ödünç aldığım matkabı geri ver."
+    },
+    {
+      "id": 3,
+      "title": "Vesikalık fotoğraf çektir",
+      "deadline_text": "Haftaya persembe",
+      "deadline": "2026-12-17",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Haftaya persembe vesikalık fotoğraf çektir."
+    },
+    {
+      "id": 4,
+      "title": "Akvaryumun suyunu değiştir",
+      "deadline_text": "Pazartesiye",
+      "deadline": "2026-12-14",
+      "importance": 2,
+      "effort": "S",
+      "depends_on": [],
+      "source_text": "Pazartesiye akvaryumun suyunu değiştir."
+    }
+  ],
+  "order": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      4
+    ],
+    [
+      3
+    ]
+  ]
+}
