@@ -41,7 +41,7 @@ def write_run(tmp_path, scores):
     run.mkdir()
     with (run / "judge.jsonl").open("w", encoding="utf-8") as f:
         for i, (c, co, r, fab) in enumerate(scores, 1):
-            s = GuideScore(first_step_concrete=c, coherence=co, relevance=r, fabrication=fab)
+            s = GuideScore(first_step_concrete=c, coherence=co, relevance=r, fabrication=fab, fabricated_items=["x"] if fab else [])
             f.write(JudgeRecord(dump_id="d1", task_id=i, model="m", score=s).model_dump_json() + "\n")
     return run
 

@@ -20,6 +20,11 @@ CACHE_PATH = ROOT / "eval" / "cache" / "judge.jsonl"
 BACKOFF_S = (2, 4, 8, 16, 32)
 FILLERS = ("elbette", "tabii ki", "umarım yardımcı olur", "başarılar")
 THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+TRANSIENT = (openai.RateLimitError, openai.InternalServerError, openai.APITimeoutError, openai.APIConnectionError)
+
+
+def is_remote(model: str) -> bool:
+    return model == settings.judge.model or model.startswith("gemini")
 
 
 class JudgeError(Exception):
@@ -27,14 +32,19 @@ class JudgeError(Exception):
 
 
 def get_client(model: str) -> openai.OpenAI:
-    if model == settings.judge.model:
+    if is_remote(model):
         key = os.environ.get(settings.judge.api_key_env)
         if not key:
             raise JudgeError(
                 f"{settings.judge.api_key_env} ortam değişkeni tanımlı değil. "
                 f"Anahtarı ayarla veya --judge {settings.judge.fallback_model} ile yerel modeli kullan."
             )
-        return openai.OpenAI(base_url=settings.judge.base_url, api_key=key, max_retries=0)
+        return openai.OpenAI(
+            base_url=settings.judge.base_url,
+            api_key=key.strip(),
+            timeout=settings.llm.request_timeout_s,
+            max_retries=0,
+        )
     return openai.OpenAI(
         base_url=settings.llm.base_url,
         api_key="ollama",
@@ -83,7 +93,7 @@ def append_cache(key: str, score: GuideScore) -> None:
 
 def _create(client: openai.OpenAI, model: str, messages: list[dict]):
     kwargs = {}
-    if model != settings.judge.model:
+    if not is_remote(model):
         kwargs["extra_body"] = {"keep_alive": settings.llm.keep_alive}
     for delay in (*BACKOFF_S, None):
         try:
@@ -97,9 +107,9 @@ def _create(client: openai.OpenAI, model: str, messages: list[dict]):
                 },
                 **kwargs,
             )
-        except openai.RateLimitError as exc:
+        except TRANSIENT as exc:
             if delay is None:
-                raise JudgeError(f"rate limit aşıldı, tekrar denemeler tükendi: {exc}") from exc
+                raise JudgeError(f"geçici hata ({type(exc).__name__}), tekrar denemeler tükendi: {exc}") from exc
             time.sleep(delay)
         except openai.OpenAIError as exc:
             raise JudgeError(f"judge isteği başarısız ({type(exc).__name__}): {exc}") from exc

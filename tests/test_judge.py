@@ -102,6 +102,35 @@ def test_rate_limit_backoff_then_fail(cache, monkeypatch):
     assert sleeps == [2, 4, 8, 16, 32]
 
 
+def test_overloaded_then_ok_retries(cache, monkeypatch):
+    import httpx
+    import openai
+
+    sleeps = []
+    monkeypatch.setattr(judge.time, "sleep", sleeps.append)
+    fake = FakeClient([VALID])
+    real_create = fake.chat.completions.create
+    calls = []
+
+    def flaky(**kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise openai.InternalServerError("busy", response=httpx.Response(503, request=httpx.Request("POST", "http://x")), body=None)
+        return real_create(**kwargs)
+
+    fake.chat.completions.create = flaky
+    monkeypatch.setattr(judge, "get_client", lambda model: fake)
+    assert judge.score_guides([make_record(7)], model="qwen3:8b")[0].fabrication is False
+    assert sleeps == [2]
+
+
+def test_gemini_prefix_routes_remote(monkeypatch):
+    monkeypatch.delenv(judge.settings.judge.api_key_env, raising=False)
+    with pytest.raises(judge.JudgeError):
+        judge.get_client("gemini-x-flash")
+    assert judge.is_remote("gemini-x-flash") and not judge.is_remote("qwen3:8b")
+
+
 def guide(first, steps):
     return Guide.model_construct(first_step=first, steps=steps, missing_info=[])
 

@@ -51,6 +51,12 @@ class GuideScore(BaseModel):
     fabricated_items: list[str] = []
     fabrication: bool
 
+    @model_validator(mode="after")
+    def consistent(self) -> "GuideScore":
+        if self.fabrication != bool(self.fabricated_items):
+            raise ValueError("fabrication must be true exactly when fabricated_items is not empty")
+        return self
+
 
 class JudgeRecord(BaseModel):
     dump_id: str
