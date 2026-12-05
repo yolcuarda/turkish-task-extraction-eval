@@ -42,7 +42,7 @@ def match_titles(pred: list[str], gold: list[str], embed: Embedder, threshold: f
     pairs: list[tuple[int, int]] = []
     for flat in order:
         p, g = divmod(int(flat), len(gold))
-        if sim[p, g] < threshold:
+        if not sim[p, g] >= threshold:
             break
         if p in used_p or g in used_g:
             continue
@@ -74,7 +74,7 @@ def coverage_split_rates(m: Matching, n_pred: int, n_gold: int) -> dict[str, flo
 
 def deadline_text_correct(pred: list[Task], gold: list[GoldTask], pairs: list[tuple[int, int]]) -> int:
     def norm(s: str | None) -> str | None:
-        return None if s is None else s.strip().casefold()
+        return None if s is None else s.strip().replace("İ", "i").replace("I", "ı").casefold()
 
     return sum(norm(pred[p].deadline_text) == norm(gold[g].deadline_text) for p, g in pairs)
 
@@ -163,6 +163,11 @@ def dependency_violations(ranking: Ranking, pred: list[Task], g: GoldenDump, pai
     return bad
 
 
+def evaluable_edges(g: GoldenDump, pairs: list[tuple[int, int]]) -> int:
+    matched = {g.tasks[q].id for _, q in pairs}
+    return sum(t.id in matched and d in matched for t in g.tasks for d in t.depends_on)
+
+
 def evaluate_dump(g: GoldenDump, pred: list[Task], embed: Embedder, scoring: ScoringConfig, threshold: float) -> tuple[dict, Ranking]:
     m = match_titles([t.title for t in pred], [t.title for t in g.tasks], embed, threshold)
     ranking = rank_pred(pred, g.today, scoring)
@@ -174,6 +179,7 @@ def evaluate_dump(g: GoldenDump, pred: list[Task], embed: Embedder, scoring: Sco
     res["tau_gold"] = tau_gold_fields(g, scoring)
     res["tau_extract"] = tau_extract_fields(ranking, pred, g, m.pairs)
     res["violations"] = dependency_violations(ranking, pred, g, m.pairs)
+    res["dep_edges"] = evaluable_edges(g, m.pairs)
     res["pairs"] = [(pred[p].title, g.tasks[q].title, float(m.sim[p, q])) for p, q in m.pairs]
     return res, ranking
 
@@ -208,4 +214,5 @@ def aggregate(rows: list[dict]) -> dict:
         "tau_extract_mean": _mean(taus_e),
         "tau_extract_undefined": len(rows) - len(taus_e),
         "violations": total("violations"),
+        "dep_edges": total("dep_edges"),
     }

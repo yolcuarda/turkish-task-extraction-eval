@@ -76,7 +76,7 @@ def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | N
         f"| schema final | {fmt(agg['schema_final'])} |",
         f"| tau-b (golden alanlar) | {fmt(agg['tau_gold_mean'], False)} (tanımsız: {agg['tau_gold_undefined']}) |",
         f"| tau-b (extract alanlar) | {fmt(agg['tau_extract_mean'], False)} (tanımsız: {agg['tau_extract_undefined']}) |",
-        f"| bağımlılık ihlali | {agg['violations']} |",
+        f"| bağımlılık ihlali | {agg['violations']} / {agg['dep_edges']} değerlendirilebilir kenar |",
     ]
     if judge_agg:
         for k, v in judge_agg.items():

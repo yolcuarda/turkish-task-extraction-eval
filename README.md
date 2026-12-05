@@ -45,7 +45,7 @@ Source: [`results/20261205-180133_gemma3-4b.md`](results/20261205-180133_gemma3-
 | Date resolution, end to end (all matched pairs / golden has a date) | 76.7% / 67.9% |
 | Valid JSON (first try / final) | 100% / 100% |
 | Kendall tau-b vs golden order (golden fields / extracted fields) | 0.770 / 0.544 |
-| Dependency violations | 2 |
+| Dependency violations (of golden edges with both ends matched) | 2 of 5 |
 | Guide judge, 1–3 (first step concrete / coherence / relevance) | 2.16 / 2.31 / 2.59 |
 | Guides with fabricated details (judge) | 13.3% |
 

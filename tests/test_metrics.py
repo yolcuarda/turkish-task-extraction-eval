@@ -12,6 +12,7 @@ from eval.metrics import (
     date_isolated,
     deadline_text_correct,
     dependency_violations,
+    evaluable_edges,
     evaluate_dump,
     gold_as_resolved,
     kendall_tau_b,
@@ -128,6 +129,8 @@ def test_deadline_text():
     g = [gold(1, "a", "Cumaya kadar"), gold(2, "b", None), gold(3, "c", "yarın")]
     p = [pred(1, "a", " cumaya KADAR "), pred(2, "b", None), pred(3, "c", "haftaya")]
     assert deadline_text_correct(p, g, [(0, 0), (1, 1), (2, 2)]) == 2
+    assert deadline_text_correct([pred(1, "a", "iki gün sonra")], [gold(1, "a", "İki gün sonra")], [(0, 0)]) == 1
+    assert deadline_text_correct([pred(1, "a", "ılık")], [gold(1, "a", "ILIK")], [(0, 0)]) == 1
     p2 = [pred(1, "b", "x")]
     assert deadline_text_correct(p2, g, [(0, 1)]) == 0
 
@@ -170,6 +173,13 @@ def test_dependency_violations():
     bad = Ranking(tasks=[ranked(p[0], 1), ranked(p[2], 2), ranked(p[1], 3)], dropped_edges=[])
     assert dependency_violations(bad, p, g, pairs) == 2
     assert dependency_violations(bad, p, g, [(0, 0), (2, 2)]) == 0
+    assert evaluable_edges(g, pairs) == 2
+    assert evaluable_edges(g, [(0, 0), (2, 2)]) == 0
+
+
+def test_match_nan_similarity_never_matches():
+    m = match_titles(["a"], ["b"], lambda titles: np.full((len(titles), 2), np.nan), 0.5)
+    assert m.pairs == []
 
 
 def test_evaluate_dump_perfect_prediction():
