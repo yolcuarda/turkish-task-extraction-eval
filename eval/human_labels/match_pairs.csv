@@ -1,31 +1,62 @@
 dump_id,pred_title,gold_title,cosine,is_match
-dump_24,Tren bileti al,Çiçekçiye git,0.8515,
-dump_25,Toplantıya katıl,Eşya listesini hazırla,0.875,
-dump_16,Ekmek ve börek al,Fırından ekmek ve börek al,0.9419,
-dump_17,Bahçe hortumunu topla,Kamp çantasını topla,0.9062,
-dump_09,Yedek anahtar yaptır,Yılbaşı kartlarını yaz,0.8838,
-dump_10,Ajanda al,Eczaneden ilaç al,0.8347,
-dump_14,Kuaföre git,Terlikleri değiştir,0.8471,
-dump_07,Önlüğü yıka,Önlüğü çantaya koy,0.9242,
-dump_12,Buzdolabındaki tarihi gecenleri at,Çamaşırları as,0.8424,
-dump_25,Berbere git,Kırık bardakları at,0.8497,
-dump_08,Lab foyunu doldur,Doktor randevusuna git,0.8911,
-dump_07,Mail at,Önlüğü çantaya koy,0.7929,
-dump_14,Algoritma sorularına bak,Terlikleri değiştir,0.8452,
-dump_18,Yılbaşı sofrası için alışveriş yap,Muhasebeciye uğra,0.8374,
-dump_25,Biletleri al,Sinema için biletleri al,0.9193,
-dump_14,İlaç al,Teknik mülakata gir,0.8654,
-dump_20,Çöp kutuları disariya cikiril,Çöp kutularını dışarı çıkar,0.9053,
-dump_25,Çamaşır askısını monte et,Sayaç yerini kapıdan görünür yap,0.902,
-dump_12,Öğrenci kimliğini yenile,Öğle yemeğini hazırla,0.845,
-dump_05,Tamirciyi ara,Kombi için tamirciyi ara,0.8498,
-dump_06,Yerleri sil,Balkonu süpür,0.8995,
-dump_25,Su sayacı okuyucusu gelene kadar su sayacını oku,Bahçe sulama sistemini kontrol et,0.881,
-dump_09,"Vida, dübel, silikon al",Hırdavatçıdan alışveriş yap,0.8411,
-dump_08,Saglik karnesini bul,Sağlık karnesini bul,0.945,
-dump_03,Özet yazısını yaz,Sigorta poliçesini yenile,0.8713,
-dump_16,Masa takvimi al,Halıyı yıkamaya ver,0.8882,
-dump_08,Sarj aletini ver,Burs formunu ver,0.9047,
-dump_07,Telefon şarj et,Laboratuvar önlüğünü yıka,0.8486,
-dump_01,Çiçekleri sul,Koli bandı al,0.8515,
-dump_04,Veterinere ara,Yurt evrağını postala,0.8474,
+dump_24,Tren bileti al,Çiçekçiye git,0.8515,0
+dump_25,Toplantıya katıl,Eşya listesini hazırla,0.875,0
+dump_16,Ekmek ve börek al,Fırından ekmek ve börek al,0.9419,1
+dump_17,Bahçe hortumunu topla,Kamp çantasını topla,0.9062,0
+dump_09,Yedek anahtar yaptır,Yılbaşı kartlarını yaz,0.8838,0
+dump_10,Ajanda al,Eczaneden ilaç al,0.8347,0
+dump_14,Kuaföre git,Terlikleri değiştir,0.8471,0
+dump_07,Önlüğü yıka,Önlüğü çantaya koy,0.9242,0
+dump_12,Buzdolabındaki tarihi gecenleri at,Çamaşırları as,0.8424,0
+dump_25,Berbere git,Kırık bardakları at,0.8497,0
+dump_08,Lab foyunu doldur,Doktor randevusuna git,0.8911,0
+dump_07,Mail at,Önlüğü çantaya koy,0.7929,0
+dump_14,Algoritma sorularına bak,Terlikleri değiştir,0.8452,0
+dump_18,Yılbaşı sofrası için alışveriş yap,Muhasebeciye uğra,0.8374,0
+dump_25,Biletleri al,Sinema için biletleri al,0.9193,1
+dump_14,İlaç al,Teknik mülakata gir,0.8654,0
+dump_20,Çöp kutuları disariya cikiril,Çöp kutularını dışarı çıkar,0.9053,1
+dump_25,Çamaşır askısını monte et,Sayaç yerini kapıdan görünür yap,0.902,0
+dump_12,Öğrenci kimliğini yenile,Öğle yemeğini hazırla,0.845,0
+dump_05,Tamirciyi ara,Kombi için tamirciyi ara,0.8498,1
+dump_06,Yerleri sil,Balkonu süpür,0.8995,0
+dump_25,Su sayacı okuyucusu gelene kadar su sayacını oku,Bahçe sulama sistemini kontrol et,0.881,0
+dump_09,"Vida, dübel, silikon al",Hırdavatçıdan alışveriş yap,0.8411,1
+dump_08,Saglik karnesini bul,Sağlık karnesini bul,0.945,1
+dump_03,Özet yazısını yaz,Sigorta poliçesini yenile,0.8713,0
+dump_16,Masa takvimi al,Halıyı yıkamaya ver,0.8882,0
+dump_08,Sarj aletini ver,Burs formunu ver,0.9047,0
+dump_07,Telefon şarj et,Laboratuvar önlüğünü yıka,0.8486,0
+dump_01,Çiçekleri sul,Koli bandı al,0.8515,0
+dump_04,Veterinere ara,Yurt evrağını postala,0.8474,0
+dump_15,Çok sıkıcı bir hafta geçir,Yemek için masa ayırt,0.8172,0
+dump_07,Mail at,Veri yapıları ödevini hocaya mail at,0.8269,1
+dump_22,ER diyagram notları hazırla,Hocaya not tablosunu sor,0.8641,0
+dump_25,Su sayacı okuyucusu gelene kadar su sayacını oku,Sayaç yerini kapıdan görünür yap,0.8718,1
+dump_20,Sandalye tasi,Derse kaydol,0.8765,0
+dump_03,Mama ve kum al,Kedi için mama ve kum al,0.8767,1
+dump_12,Salata hazirla,Öğle yemeğini hazırla,0.8801,1
+dump_08,Sarj aletini ver,Doktor randevusuna git,0.8907,0
+dump_09,Şemsiye al,Şemsiyeyi arkadaştan al,0.8968,1
+dump_19,Kulaklığı at,Eski kulaklığı çöpe at,0.8971,1
+dump_06,Mutfak musluğu için tesisatçı ara,Tesisatçıyı ara,0.9021,1
+dump_11,Pasaport yenile,Pasaport yenileme başvurusunu yap,0.9033,1
+dump_19,Dilekçeyi ver,Ders bırakma dilekçesini ver,0.9037,1
+dump_24,Cicekciye git,Çiçekçiye git,0.9046,1
+dump_15,Ceketi tamirciye ver,Ceketin fermuarını tamirciye ver,0.9159,1
+dump_25,Toplantıya katıl,Öğrenci toplulukları toplantısına katıl,0.9197,1
+dump_20,Ders kaydi yap,Masayı kur,0.9211,0
+dump_10,İlaç al,Eczaneden ilaç al,0.9223,1
+dump_14,İlaç al,Eczaneden ilaç al,0.9223,1
+dump_25,Fotoğrafları diz,Eski fotoğrafları albüme diz,0.9223,1
+dump_03,Kabloları topla,Masanın altındaki kabloları topla,0.924,1
+dump_19,Bakım ustasını bekle,Bakım ustası için evde ol,0.9243,1
+dump_01,Çiçekleri sul,Balkondaki çiçekleri sula,0.9254,1
+dump_20,Balkon lambasini degistir,Balkon lambasını değiştir,0.9285,1
+dump_01,Taşınmaya yardım et,Ablanın taşınmasına yardım et,0.9291,1
+dump_25,Forma ve ayakkabıları hazırla,Basketbol maçı için forma ve ayakkabıları hazırla,0.9331,1
+dump_12,Utu yap,Ütü yap,0.9349,1
+dump_07,Önlüğü yıka,Laboratuvar önlüğünü yıka,0.9366,1
+dump_21,Eski telefonu sıfırlayıp sat,Eski telefonu sat,0.9395,1
+dump_07,Ekipmanı kontrol et,Fotoğraf ekipmanını kontrol et,0.941,1
+dump_10,Yaprakları topla,Bahçedeki yaprakları topla,0.9426,1

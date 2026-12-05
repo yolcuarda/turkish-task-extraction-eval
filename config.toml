@@ -21,7 +21,7 @@ path = "logs/llm_calls.jsonl"
 
 [eval]
 embed_model = "intfloat/multilingual-e5-base"
-match_threshold = 0.85
+match_threshold = 0.895
 guide_top_k = 3
 
 [judge]
