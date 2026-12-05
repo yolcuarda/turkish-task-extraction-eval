@@ -5,14 +5,17 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from eval.metrics import aggregate, evaluate_dump, real_embedder
+from eval.vram import VramPeak
 from eval.schema import GoldenDump, GuideRecord, JudgeRecord
 from planner import extract, guide
 from planner.config import ROOT, settings
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
 from planner.llm import LLMError
-from planner.ollama_server import ensure_ollama
+from planner.ollama_server import ensure_ollama, unload_all
 from planner.schemas import Task
 
 
@@ -24,15 +27,35 @@ def log_line_count() -> int:
         return sum(1 for _ in f)
 
 
-def new_extract_record(before: int) -> dict | None:
+def new_records(before: int) -> list[dict]:
     path = settings.logging.path
     if not path.exists():
-        return None
+        return []
     with path.open(encoding="utf-8") as f:
         lines = f.read().splitlines()[before:]
-    records = [json.loads(line) for line in lines if line.strip()]
-    records = [r for r in records if r.get("purpose") == "extract"]
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def new_extract_record(before: int) -> dict | None:
+    records = [r for r in new_records(before) if r.get("purpose") == "extract"]
     return records[-1] if records else None
+
+
+def perf_summary(records: list[dict], model: str) -> dict:
+    mine = [r for r in records if r.get("model") == model]
+    out = {"cold_start_ms": mine[0]["latency_ms"] if mine else None}
+    for purpose in ("extract", "guide"):
+        rs = [r for r in mine[1:] if r.get("purpose") == purpose]
+        lat = sorted(r["latency_ms"] for r in rs)
+        total_s = sum(lat) / 1000
+        out[purpose] = {
+            "n": len(lat),
+            "p50_ms": float(np.percentile(lat, 50)) if lat else None,
+            "p95_ms": float(np.percentile(lat, 95)) if lat else None,
+            "tok_s": sum(r["completion_tokens"] for r in rs) / total_s if total_s else None,
+            "latencies_ms": lat,
+        }
+    return out
 
 
 def load_golden(golden_dir: Path, limit: int | None) -> list[GoldenDump]:
@@ -50,7 +73,7 @@ def fmt(v: float | int | None, pct: bool = True) -> str:
     return f"{v * 100:.1f}%" if pct else f"{v:.3f}"
 
 
-def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None, judge_model: str | None) -> str:
+def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None, judge_model: str | None, perf: dict | None = None) -> str:
     from eval.judge import PROMPT_VERSION as JUDGE_PROMPT
 
     judge = f"{judge_model} ({JUDGE_PROMPT})" if judge_model else "yok"
@@ -81,6 +104,16 @@ def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | N
     if judge_agg:
         for k, v in judge_agg.items():
             lines.append(f"| judge: {k} | {fmt(v, False)} |")
+    if perf:
+        for purpose in ("extract", "guide"):
+            p = perf[purpose]
+            if p["n"]:
+                lines.append(f"| latency {purpose} p50 / p95 (ms) | {p['p50_ms']:.0f} / {p['p95_ms']:.0f} (n={p['n']}) |")
+                lines.append(f"| tok/s {purpose} | {p['tok_s']:.1f} |")
+        if perf["cold_start_ms"] is not None:
+            lines.append(f"| ilk çağrı (soğuk, ms) | {perf['cold_start_ms']} |")
+        peak, base = perf["vram_peak_mib"], perf["vram_baseline_mib"]
+        lines.append(f"| peak VRAM MiB (baseline) | {'n/a' if peak is None else f'{peak} ({base})'} |")
     lines += [
         "",
         "## Dump başına",
@@ -127,17 +160,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--judge", default=None)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--golden-dir", type=Path, default=ROOT / "eval" / "golden")
+    ap.add_argument("--profile", default=None)
     args = ap.parse_args(argv)
+    if args.profile:
+        settings.apply_profile(args.profile)
+    local = settings.llm.api_key_env is None
 
     dumps = load_golden(args.golden_dir, args.limit)
     if not dumps:
         print(f"Golden dosyası bulunamadı: {args.golden_dir}", file=sys.stderr)
         return 2
 
-    ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+    if local:
+        ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+        unload_all(settings.llm.base_url)
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    name = f"{stamp}_{settings.llm.model.replace(':', '-')}"
+    name = f"{stamp}_{settings.llm.model.replace(':', '-').replace('/', '-')}"
     run_dir = ROOT / "eval" / "runs" / name
     run_dir.mkdir(parents=True, exist_ok=True)
     results_dir = ROOT / "results"
@@ -146,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
     rows: list[dict] = []
     records: list[GuideRecord] = []
     t0 = time.perf_counter()
+    log_start = log_line_count()
+    vram = VramPeak() if local else None
+    if vram:
+        vram.__enter__()
     with (run_dir / "extractions.jsonl").open("w", encoding="utf-8") as ext_f:
         for g in dumps:
             before = log_line_count()
@@ -193,6 +236,13 @@ def main(argv: list[str] | None = None) -> int:
                 )
             print(f"{g.id}: pred={len(pred)} gold={len(g.tasks)} matched={row['matched']} ok={final_ok}", flush=True)
 
+    if vram:
+        vram.__exit__(None, None, None)
+    perf = perf_summary(new_records(log_start), settings.llm.model)
+    perf["vram_peak_mib"] = vram.peak if vram else None
+    perf["vram_baseline_mib"] = vram.baseline if vram else None
+    perf["wall_s"] = round(time.perf_counter() - t0)
+
     with (run_dir / "guides.jsonl").open("w", encoding="utf-8") as f:
         for r in records:
             f.write(r.model_dump_json() + "\n")
@@ -203,10 +253,15 @@ def main(argv: list[str] | None = None) -> int:
 
     def write_outputs(judge_agg: dict | None, judge_model: str | None) -> None:
         (run_dir / "metrics.json").write_text(
-            json.dumps({"total": agg, "judge_model": judge_model, "judge": judge_agg, "per_dump": rows}, ensure_ascii=False, indent=2),
+            json.dumps(
+                {"model": settings.llm.model, "profile": args.profile, "limit": args.limit, "total": agg, "perf": perf,
+                 "judge_model": judge_model, "judge": judge_agg, "per_dump": rows},
+                ensure_ascii=False,
+                indent=2,
+            ),
             encoding="utf-8",
         )
-        (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg, judge_model), encoding="utf-8")
+        (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg, judge_model, perf), encoding="utf-8")
 
     write_outputs(None, None)
     if not args.no_judge:

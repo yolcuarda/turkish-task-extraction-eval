@@ -30,3 +30,11 @@ model = "gemini-3.5-flash-lite"
 api_key_env = "GEMINI_API_KEY"
 fallback_model = "qwen3:8b"
 temperature = 0.0
+
+[profiles.gemma]
+base_url = "http://127.0.0.1:11434/v1"
+model = "gemma3:4b"
+
+[profiles.qwen]
+base_url = "http://127.0.0.1:11434/v1"
+model = "qwen2.5:7b"

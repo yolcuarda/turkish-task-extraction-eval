@@ -15,6 +15,7 @@ class LLMConfig(BaseModel):
     keep_alive: str
     max_retries: int
     request_timeout_s: float
+    api_key_env: str | None = None
 
 
 class OllamaConfig(BaseModel):
@@ -55,6 +56,12 @@ class JudgeConfig(BaseModel):
     temperature: float
 
 
+class ProfileConfig(BaseModel):
+    base_url: str
+    model: str
+    api_key_env: str | None = None
+
+
 class Settings(BaseModel):
     llm: LLMConfig
     ollama: OllamaConfig
@@ -62,6 +69,13 @@ class Settings(BaseModel):
     logging: LoggingConfig
     eval: EvalConfig
     judge: JudgeConfig
+    profiles: dict[str, ProfileConfig] = {}
+
+    def apply_profile(self, name: str) -> None:
+        if name not in self.profiles:
+            raise KeyError(f"profil yok: {name}; tanımlı: {', '.join(sorted(self.profiles))}")
+        p = self.profiles[name]
+        self.llm.base_url, self.llm.model, self.llm.api_key_env = p.base_url, p.model, p.api_key_env
 
 
 def load_settings(path: Path = ROOT / "config.toml") -> Settings:

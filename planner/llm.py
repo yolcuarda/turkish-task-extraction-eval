@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from datetime import datetime, timezone
 from typing import TypeVar
@@ -23,9 +24,14 @@ class LLMOutputError(LLMError):
 
 
 def get_client() -> openai.OpenAI:
+    key = "ollama"
+    if settings.llm.api_key_env:
+        key = os.environ.get(settings.llm.api_key_env, "").strip()
+        if not key:
+            raise LLMError(f"{settings.llm.api_key_env} ortam değişkeni tanımlı değil.")
     return openai.OpenAI(
         base_url=settings.llm.base_url,
-        api_key="ollama",
+        api_key=key,
         timeout=settings.llm.request_timeout_s,
         max_retries=0,
     )
@@ -75,7 +81,7 @@ def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: 
                     "type": "json_schema",
                     "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
                 },
-                extra_body={"keep_alive": settings.llm.keep_alive},
+                extra_body=None if settings.llm.api_key_env else {"keep_alive": settings.llm.keep_alive},
             )
         except openai.OpenAIError as exc:
             raise LLMError(f"LLM request failed ({type(exc).__name__}): {exc}") from exc

@@ -75,3 +75,12 @@ def ensure_ollama(base_url: str, timeout_s: float) -> bool:
             f"Ollama {timeout_s:g} sn içinde hazır olmadı. Terminalde `ollama serve` çalıştırıp tekrar dene."
         )
     return started
+
+
+def unload_all(base_url: str) -> list[str]:
+    parsed = urlparse(base_url)
+    root = f"http://{parsed.hostname or 'localhost'}:{parsed.port or 11434}"
+    loaded = [m["name"] for m in httpx.get(f"{root}/api/ps", timeout=5).json().get("models", [])]
+    for name in loaded:
+        httpx.post(f"{root}/api/generate", json={"model": name, "keep_alive": 0}, timeout=30)
+    return loaded
