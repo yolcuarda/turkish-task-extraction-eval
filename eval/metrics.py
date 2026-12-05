@@ -84,7 +84,9 @@ def date_isolated(gold: list[GoldTask], today: date) -> tuple[int, int]:
     return sum(resolve_deadline(t.deadline_text, today) == t.deadline for t in rows), len(rows)
 
 
-def date_end_to_end(pred: list[Task], gold: list[GoldTask], pairs: list[tuple[int, int]], today: date) -> tuple[int, int]:
+def date_end_to_end(pred: list[Task], gold: list[GoldTask], pairs: list[tuple[int, int]], today: date, dated_only: bool = False) -> tuple[int, int]:
+    if dated_only:
+        pairs = [(p, g) for p, g in pairs if gold[g].deadline is not None]
     ok = sum(resolve_deadline(pred[p].deadline_text, today) == gold[g].deadline for p, g in pairs)
     return ok, len(pairs)
 
@@ -168,6 +170,7 @@ def evaluate_dump(g: GoldenDump, pred: list[Task], embed: Embedder, scoring: Sco
     res["deadline_text_ok"] = deadline_text_correct(pred, g.tasks, m.pairs)
     res["date_iso_ok"], res["date_iso_n"] = date_isolated(g.tasks, g.today)
     res["date_e2e_ok"], res["date_e2e_n"] = date_end_to_end(pred, g.tasks, m.pairs, g.today)
+    res["date_e2e_dated_ok"], res["date_e2e_dated_n"] = date_end_to_end(pred, g.tasks, m.pairs, g.today, dated_only=True)
     res["tau_gold"] = tau_gold_fields(g, scoring)
     res["tau_extract"] = tau_extract_fields(ranking, pred, g, m.pairs)
     res["violations"] = dependency_violations(ranking, pred, g, m.pairs)
@@ -197,6 +200,7 @@ def aggregate(rows: list[dict]) -> dict:
         "deadline_text_acc": _ratio(total("deadline_text_ok"), total("matched")),
         "date_isolated_acc": _ratio(total("date_iso_ok"), total("date_iso_n")),
         "date_e2e_acc": _ratio(total("date_e2e_ok"), total("date_e2e_n")),
+        "date_e2e_dated_acc": _ratio(total("date_e2e_dated_ok"), total("date_e2e_dated_n")),
         "schema_first_try": _ratio(sum(r["first_try"] for r in rows), len(rows)),
         "schema_final": _ratio(sum(r["final_ok"] for r in rows), len(rows)),
         "tau_gold_mean": _mean(taus_g),

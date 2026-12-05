@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -48,13 +49,19 @@ def parse_bool(value: str) -> bool | None:
     return None
 
 
-def load_pairs(run_dir: Path, labels_path: Path | None = None) -> list[tuple[dict, JudgeRecord]]:
+def load_pairs(run_dir: Path, labels_path: Path | None = None) -> tuple[list[tuple[dict, JudgeRecord]], int]:
     judged = {}
     for line in (run_dir / "judge.jsonl").read_text(encoding="utf-8").splitlines():
         if line.strip():
             r = JudgeRecord.model_validate_json(line)
             judged[(r.dump_id, r.task_id)] = r
+    guides = {}
+    for line in (run_dir / "guides.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            g = json.loads(line)
+            guides[(g["dump_id"], g["task_id"])] = (g["guide"]["first_step"], " | ".join(g["guide"]["steps"]))
     pairs = []
+    mismatched = 0
     with (labels_path or LABELS_PATH).open(encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
             key = (row["dump_id"].strip(), int(row["task_id"]))
@@ -62,8 +69,11 @@ def load_pairs(run_dir: Path, labels_path: Path | None = None) -> list[tuple[dic
                 continue
             if any(not row[c].strip() for c in ORDINAL) or parse_bool(row["fabrication"]) is None:
                 continue
+            if guides.get(key) != (row["first_step"], row["steps"]):
+                mismatched += 1
+                continue
             pairs.append((row, judged[key]))
-    return pairs
+    return pairs, mismatched
 
 
 def compute(pairs: list[tuple[dict, JudgeRecord]]) -> dict[str, float]:
@@ -82,13 +92,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="eval.agreement")
     parser.add_argument("run_dir", type=Path)
     args = parser.parse_args(argv)
-    if not (args.run_dir / "judge.jsonl").exists():
-        print(f"{args.run_dir / 'judge.jsonl'} bulunamadı; önce eval.judge çalıştır.", file=sys.stderr)
-        return 1
+    for name in ("judge.jsonl", "guides.jsonl"):
+        if not (args.run_dir / name).exists():
+            print(f"{args.run_dir / name} bulunamadı; önce eval.run_eval / eval.judge çalıştır.", file=sys.stderr)
+            return 1
     if not LABELS_PATH.exists():
         print(f"{LABELS_PATH} bulunamadı; etiketli satır yok.")
         return 2
-    pairs = load_pairs(args.run_dir)
+    pairs, mismatched = load_pairs(args.run_dir)
+    if mismatched:
+        print(f"UYARI: {mismatched} etiketli satırın rehberi bu koşudakinden farklı, atlandı (etiketler başka koşuya ait olabilir).", file=sys.stderr)
     if not pairs:
         print("Etiketli satır yok; guide_labels.csv dosyasını doldur.")
         return 2

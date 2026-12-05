@@ -7,6 +7,7 @@ from pathlib import Path
 
 from eval.metrics import aggregate, evaluate_dump, real_embedder
 from eval.schema import GoldenDump, GuideRecord, JudgeRecord
+from planner import extract, guide
 from planner.config import ROOT, settings
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
@@ -49,11 +50,16 @@ def fmt(v: float | int | None, pct: bool = True) -> str:
     return f"{v * 100:.1f}%" if pct else f"{v:.3f}"
 
 
-def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None) -> str:
+def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None, judge_model: str | None) -> str:
+    from eval.judge import PROMPT_VERSION as JUDGE_PROMPT
+
+    judge = f"{judge_model} ({JUDGE_PROMPT})" if judge_model else "yok"
     lines = [
         f"# Eval run {name}",
         "",
         f"model: {settings.llm.model} | embed: {settings.eval.embed_model} | threshold: {settings.eval.match_threshold} | dumps: {agg['dumps']}",
+        "",
+        f"prompts: {extract.PROMPT_VERSION}, {guide.PROMPT_VERSION} | judge: {judge}",
         "",
         "## Toplam",
         "",
@@ -65,6 +71,7 @@ def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | N
         f"| deadline_text doğruluğu | {fmt(agg['deadline_text_acc'])} |",
         f"| date izole | {fmt(agg['date_isolated_acc'])} |",
         f"| date uçtan uca | {fmt(agg['date_e2e_acc'])} |",
+        f"| date uçtan uca (gold tarihli) | {fmt(agg['date_e2e_dated_acc'])} |",
         f"| schema ilk deneme | {fmt(agg['schema_first_try'])} |",
         f"| schema final | {fmt(agg['schema_final'])} |",
         f"| tau-b (golden alanlar) | {fmt(agg['tau_gold_mean'], False)} (tanımsız: {agg['tau_gold_undefined']}) |",
@@ -190,17 +197,26 @@ def main(argv: list[str] | None = None) -> int:
         for r in records:
             f.write(r.model_dump_json() + "\n")
 
-    judge_agg = None
-    if not args.no_judge:
-        judge_agg = run_judge(records, args.judge, run_dir / "judge.jsonl")
-
     agg = aggregate(rows)
     for r in rows:
         r.pop("pairs", None)
-    (run_dir / "metrics.json").write_text(
-        json.dumps({"total": agg, "judge": judge_agg, "per_dump": rows}, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg), encoding="utf-8")
+
+    def write_outputs(judge_agg: dict | None, judge_model: str | None) -> None:
+        (run_dir / "metrics.json").write_text(
+            json.dumps({"total": agg, "judge_model": judge_model, "judge": judge_agg, "per_dump": rows}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg, judge_model), encoding="utf-8")
+
+    write_outputs(None, None)
+    if not args.no_judge:
+        from eval.judge import JudgeError
+
+        judge_model = args.judge or settings.judge.model
+        try:
+            write_outputs(run_judge(records, args.judge, run_dir / "judge.jsonl"), judge_model)
+        except JudgeError as exc:
+            print(f"Judge başarısız, metrikler judge'sız yazıldı: {exc}", file=sys.stderr)
     print(f"run: {run_dir}\nresults: {results_dir / (name + '.md')}\nwall: {time.perf_counter() - t0:.0f}s")
     return 0
 

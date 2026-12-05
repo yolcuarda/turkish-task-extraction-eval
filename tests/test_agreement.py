@@ -1,4 +1,5 @@
 import csv
+import json
 import random
 
 import pytest
@@ -43,6 +44,9 @@ def write_run(tmp_path, scores):
         for i, (c, co, r, fab) in enumerate(scores, 1):
             s = GuideScore(first_step_concrete=c, coherence=co, relevance=r, fabrication=fab, fabricated_items=["x"] if fab else [])
             f.write(JudgeRecord(dump_id="d1", task_id=i, model="m", score=s).model_dump_json() + "\n")
+    with (run / "guides.jsonl").open("w", encoding="utf-8") as f:
+        for i in range(1, len(scores) + 1):
+            f.write(json.dumps({"dump_id": "d1", "task_id": i, "guide": {"first_step": "f", "steps": ["s"]}}) + "\n")
     return run
 
 
@@ -79,3 +83,17 @@ def test_cli_low_kappa_exits_1(tmp_path, monkeypatch, capsys):
     run = write_run(tmp_path, [(3, 1, 3, True), (1, 3, 1, False), (2, 1, 2, True), (3, 3, 1, False)])
     assert main([str(run)]) == 1
     assert "UYARI" in capsys.readouterr().out
+
+
+def test_cli_skips_rows_whose_guide_differs(tmp_path, monkeypatch, capsys):
+    labels = tmp_path / "labels.csv"
+    write_labels(labels, [[1, 1, 1, 0], [2, 2, 2, 1], [3, 3, 3, 0]])
+    monkeypatch.setattr(agreement, "LABELS_PATH", labels)
+    run = write_run(tmp_path, [(1, 1, 1, False), (2, 2, 2, True), (3, 3, 3, False)])
+    lines = (run / "guides.jsonl").read_text(encoding="utf-8").splitlines()
+    lines[2] = json.dumps({"dump_id": "d1", "task_id": 3, "guide": {"first_step": "other", "steps": ["s"]}})
+    (run / "guides.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert main([str(run)]) == 0
+    out = capsys.readouterr()
+    assert "n = 2" in out.out
+    assert "1 etiketli satırın rehberi" in out.err

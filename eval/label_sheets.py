@@ -2,11 +2,12 @@ import argparse
 import csv
 import json
 import random
+import sys
 from pathlib import Path
 
-from eval.metrics import real_embedder
+from eval.metrics import Embedder, match_titles, real_embedder
 from eval.schema import GoldenDump, GuideRecord, JudgeRecord
-from planner.config import ROOT
+from planner.config import ROOT, settings
 from planner.schemas import Task
 
 OUT = ROOT / "eval" / "human_labels"
@@ -16,7 +17,7 @@ N_GUIDES = 20
 SEED = 0
 
 
-def candidate_pairs(run_dir: Path, golden_dir: Path) -> list[dict]:
+def candidate_pairs(run_dir: Path, golden_dir: Path, embed: Embedder = real_embedder) -> list[dict]:
     out = []
     for line in (run_dir / "extractions.jsonl").read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
@@ -24,12 +25,10 @@ def candidate_pairs(run_dir: Path, golden_dir: Path) -> list[dict]:
         pred = [Task.model_validate(t) for t in rec["tasks"]]
         if not pred:
             continue
-        sim = real_embedder([t.title for t in pred]) @ real_embedder([t.title for t in g.tasks]).T
-        keys = {(p, int(j)) for p in range(len(pred)) for j in sim[p].argsort()[::-1][:2]}
-        keys |= {(int(sim[:, j].argmax()), j) for j in range(len(g.tasks))}
-        for p, j in sorted(keys):
+        m = match_titles([t.title for t in pred], [t.title for t in g.tasks], embed, -1.0)
+        for p, j in m.pairs:
             out.append({"dump_id": g.id, "pred_title": pred[p].title, "gold_title": g.tasks[j].title,
-                        "cosine": round(float(sim[p, j]), 4)})
+                        "cosine": round(float(m.sim[p, j]), 4)})
     return out
 
 
@@ -39,7 +38,7 @@ def sample_pairs(cands: list[dict], rng: random.Random) -> list[dict]:
     for lo, hi in BINS:
         pool = [c for c in cands if lo <= c["cosine"] < hi]
         chosen += rng.sample(pool, min(per_bin, len(pool)))
-    rest = sorted((c for c in cands if c not in chosen), key=lambda c: abs(c["cosine"] - 0.85))
+    rest = sorted((c for c in cands if c not in chosen), key=lambda c: abs(c["cosine"] - settings.eval.match_threshold))
     chosen += rest[: max(0, N_PAIRS - len(chosen))]
     chosen = chosen[:N_PAIRS]
     rng.shuffle(chosen)
@@ -69,6 +68,10 @@ def main() -> None:
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("--golden-dir", type=Path, default=ROOT / "eval" / "golden")
     args = ap.parse_args()
+    existing = [p for p in (OUT / "match_pairs.csv", OUT / "guide_labels.csv") if p.exists()]
+    if existing:
+        print(f"Etiket dosyası zaten var, üzerine yazılmadı: {', '.join(map(str, existing))}. Yeni şablon için önce taşı.", file=sys.stderr)
+        sys.exit(1)
     rng = random.Random(SEED)
     OUT.mkdir(parents=True, exist_ok=True)
     cands = candidate_pairs(args.run_dir, args.golden_dir)

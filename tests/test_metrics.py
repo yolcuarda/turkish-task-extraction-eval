@@ -143,6 +143,7 @@ def test_date_isolated_and_end_to_end():
     p = [pred(1, "a", "yarın"), pred(2, "b", None), pred(3, "c", "yarın")]
     assert date_end_to_end(p, g, [(0, 0), (1, 1), (2, 2)], TODAY) == (2, 3)
     assert date_end_to_end([pred(1, "d", "yarın")], g, [(0, 3)], TODAY) == (0, 1)
+    assert date_end_to_end(p, g, [(0, 0), (1, 1), (2, 2)], TODAY, dated_only=True) == (1, 2)
 
 
 def test_gold_as_resolved_status():
