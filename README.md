@@ -42,13 +42,13 @@ uv run python -m eval.compare
 
 | Quality | gemma3:4b | qwen2.5:7b | gpt-oss-120b (Groq) |
 |---|---|---|---|
-| `deadline_text` exact match, of all golden tasks | 57.5% | 65.7% | 85.8 ± 2.7% |
-| Date correct end to end, of all golden-dated tasks | 60.6% | 74.5% | 73.4 ± 1.1% |
+| `deadline_text` exact match, of all golden tasks (a task with no phrase counts if none is returned) | 57.5% | 65.7% | 85.8 ± 2.7% |
+| Date correct end to end, of all golden-dated tasks | 63.8% | 76.6% | 87.9 ± 0.6% |
 | Coverage (golden tasks found), automatic | 89.6% | 89.6% | 91.0 ± 1.5% |
 | Coverage, human-corrected | 94.0% | 97.0% | 93.5 ± 2.6% |
 | Oversplit / spurious, of predicted tasks | 11.6% / 1.4% | 10.1% / 3.6% | 7.4 ± 1.3% / 1.5 ± 0.7% |
 | Valid JSON on first try | 100% | 100% | 100% |
-| Kendall tau-b vs golden order, extracted fields | 0.544 | 0.723 | 0.773 ± 0.029 |
+| Kendall tau-b vs golden order, extracted fields | 0.552 | 0.750 | 0.828 ± 0.025 |
 | Dependency violations / checkable edges, 3 runs summed | 6 / 15 | 3 / 15 | 0 / 24 |
 | Guide judge, 1–3 (first step concrete / coherence / relevance) | 2.16 / 2.31 / 2.59 | 2.19 / 2.08 / 2.48 | 2.68 ± 0.06 / 2.84 ± 0.03 / 2.83 ± 0.02 |
 | Guides with fabricated details (judge, 75 per run) | 13.3% | 6.7% | 13.3 ± 1.3% |
@@ -64,8 +64,8 @@ uv run python -m eval.compare
 
 ### What the numbers support
 
-- `gpt-oss-120b` is clearly best at copying the deadline phrase, about 20 points above `qwen2.5:7b`.
-- On the resulting date, `qwen2.5:7b` and `gpt-oss-120b` are tied. Why the phrase lead does not carry over was not analyzed. Note that exact phrase match is stricter than the date it resolves to, and that the Python resolver itself gets only 85.4% of the golden phrases right.
+- `gpt-oss-120b` is best on dates, about 11 points above `qwen2.5:7b` end to end.
+- The 20-point gap on `deadline_text` overstates that lead. Exact match rejects harmless rewrites such as dropping a case suffix or restoring Turkish letters, which `qwen2.5:7b` and `gemma3:4b` often do and the resolver accepts.
 - `gemma3:4b` is the fastest local model and uses the least VRAM, and is the weakest on dates and ordering.
 - Coverage does not rank the models. The corrected values are at most 3.5 points apart (about 5 tasks), and automatic matching alone understates coverage by up to 7.4 points.
 - The fabrication gap is 5 vs 10 guides out of 75, and dependency edges are very few. Neither is enough to rank on.
@@ -80,11 +80,13 @@ uv run python -m eval.compare
 
 ### How to read the quality figures
 
+- **Resolver fix.** This evaluation showed that the date resolver rejected Turkish typed without diacritics ("persembe" for "perşembe"), 15 of the 103 golden phrases. It was fixed, and the date and ordering figures above are recomputed from the saved model outputs. Before the fix `qwen2.5:7b` and `gpt-oss-120b` looked tied on dates (74.5% vs 73.4%), because the model that copied the text faithfully was penalized most. The resolver now gets all 103 golden phrases right, but the fix was motivated by this set, so that says nothing about unseen text.
+- **What was not rerun.** Guides and judge scores come from the original runs, where the old resolver decided which tasks got a guide. The per-run reports in `results/` also show the numbers as of the run.
 - **Matching.** Predicted and golden titles are matched by `multilingual-e5-base` cosine with greedy 1-1 assignment, threshold 0.895. It was chosen by F0.5, because a false match silently corrupts the deadline and ranking metrics while a missed match only lowers coverage. The original choice used 130 pairs from one `gemma3:4b` run: 37 labeled by hand, 93 with cosine ≥ 0.95 assumed correct.
 - **Threshold recheck.** Across the three models there are 260 distinct pairs: 78 labeled by hand (14 non-matches) and 182 with cosine ≥ 0.94 assumed correct. Under that assumption 0.895 still maximizes F0.5, but the curve is flat (0.970–0.974 between 0.86 and 0.905). On those 78 labeled pairs alone, 0.86 is marginally higher (0.889 vs 0.885).
 - **Corrected coverage.** Same greedy pairing, using the human label where one exists and the threshold otherwise.
 - **Denominators.** The first two quality rows count an unmatched task as wrong, so every model has the same denominator. [`results/compare.md`](results/compare.md) also has the matched-pairs-only versions, whose denominators differ by model.
-- **Noise.** The local models gave identical output in all three runs, so there is no ± to show. That is not an uncertainty estimate: `gemma3:4b` differed on 6 of 25 dumps from a run a day earlier with no committed change to the prompt or extraction code in between, cause unknown. One golden task is about 0.75 points.
+- **Noise.** The local models gave identical output in all three runs, so there is no ± to show. That is not an uncertainty estimate: `gemma3:4b` differed on 6 of 25 dumps from a run made a day earlier, before the evaluation code was first committed; cause unknown. One golden task is about 0.75 points.
 - **Judge.** `gemini-3.5-flash-lite` with `prompts/judge_v1.md`. Agreement with one human annotator on 20 `gemma3:4b` guides (quadratic weighted kappa for 1–3 scores, Cohen's kappa for fabrication): first step 0.58, coherence 0.70, relevance 0.69, fabrication 0.76. It was not validated on guides from the other two models. First-step scores are stricter than the human's. The 20 guides were not a random sample: 9 were guides an earlier judge flagged for fabrication. `qwen3:8b`, the configured offline fallback, was not validated as a judge (coherence kappa 0.15).
 - **Scope.** All of this is one small synthetic set labeled by one person.
 

@@ -2,7 +2,7 @@ import json
 
 import numpy as np
 
-from eval.compare import compare_markdown, corrected_coverage, fixed_denominator, load_labels, load_runs
+from eval.compare import compare_markdown, corrected_coverage, fixed_denominator, load_labels, load_runs, rescore
 from planner.config import ROOT
 
 
@@ -64,14 +64,13 @@ def test_default_scan_skips_limited_runs(tmp_path):
     assert len(load_runs([d])["gemma"]) == 1
 
 
-def test_infra_error_runs_are_skipped_and_threshold_mismatch_warns(tmp_path, capsys):
+def test_infra_error_runs_are_skipped(tmp_path, capsys):
     d = run(tmp_path, "bad", "gemma", 1.0, [100])
     m = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
-    (d / "metrics.json").write_text(json.dumps({**m, "infra_errors": {"extract": 2, "guide": 0}, "threshold": 0.5}), encoding="utf-8")
+    (d / "metrics.json").write_text(json.dumps({**m, "infra_errors": {"extract": 2, "guide": 0}}), encoding="utf-8")
     assert load_runs([d], full_only=True) == {}
     assert "bad (2 altyapı hatası)" in capsys.readouterr().err
     assert len(load_runs([d])["gemma"]) == 1
-    assert "eşik 0.5" in capsys.readouterr().err
 
 
 def test_fixed_denominator_uses_all_gold_tasks():
@@ -80,3 +79,14 @@ def test_fixed_denominator_uses_all_gold_tasks():
     dated = sum(t["deadline"] is not None for t in tasks)
     out = fixed_denominator([{"dump_id": "dump_01", "deadline_text_ok": 1, "date_e2e_dated_ok": 1}], golden)
     assert out == {"deadline_text_all": 1 / len(tasks), "date_e2e_all": 1 / dated}
+
+
+def test_rescore_recomputes_stale_metrics_from_extractions(tmp_path):
+    task = {"id": 1, "title": "A", "deadline_text": "persembe", "importance": 2, "effort": "M", "depends_on": [], "source_text": "A"}
+    gold = {"id": "d1", "today": "2026-12-03", "dump": "x", "tasks": [{**task, "deadline_text": "perşembe", "deadline": "2026-12-03"}], "order": [[1]]}
+    (tmp_path / "d1.json").write_text(json.dumps(gold), encoding="utf-8")
+    (tmp_path / "extractions.jsonl").write_text(json.dumps({"dump_id": "d1", "ok": True, "retries": 0, "tasks": [task]}), encoding="utf-8")
+    run = {"dir": tmp_path, "total": {"date_e2e_dated_acc": 0.0}, "per_dump": []}
+    rescore(run, tmp_path, lambda titles: np.ones((len(titles), 1)))
+    assert run["total"]["date_e2e_dated_acc"] == 1 and run["total"]["coverage"] == 1
+    assert run["total"]["schema_first_try"] == 1 and run["per_dump"][0]["dump_id"] == "d1"

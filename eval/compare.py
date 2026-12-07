@@ -8,9 +8,10 @@ from pathlib import Path
 
 import numpy as np
 
-from eval.metrics import Embedder, match_titles, real_embedder
+from eval.metrics import Embedder, aggregate, evaluate_dump, match_titles, real_embedder
 from eval.schema import GoldenDump
 from planner.config import ROOT, settings
+from planner.schemas import Task
 
 QUALITY = [
     ("coverage", "total", "coverage", True),
@@ -41,8 +42,6 @@ def load_runs(dirs: list[Path], full_only: bool = False) -> dict[str, list[dict]
         if full_only and infra:
             print(f"atlandı: {d.name} ({infra} altyapı hatası)", file=sys.stderr)
             continue
-        if m.get("threshold") not in (None, settings.eval.match_threshold):
-            print(f"uyarı: {d.name} eşik {m['threshold']} ile koşulmuş, geçerli eşik {settings.eval.match_threshold}", file=sys.stderr)
         if m.get("perf") and m.get("model"):
             by_model[m["model"]].append({**m, "dir": d})
     return by_model
@@ -63,6 +62,22 @@ def cached(embed: Embedder) -> Embedder:
         return np.stack([seen[t] for t in titles])
 
     return run
+
+
+def rescore(run: dict, golden_dir: Path, embed: Embedder) -> None:
+    path = run["dir"] / "extractions.jsonl"
+    if not path.exists():
+        return
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        rec = json.loads(line)
+        gold = GoldenDump.model_validate_json((golden_dir / f"{rec['dump_id']}.json").read_text(encoding="utf-8"))
+        pred = [Task.model_validate(t) for t in rec["tasks"]]
+        row, _ = evaluate_dump(gold, pred, embed, settings.scoring, settings.eval.match_threshold)
+        row.update(dump_id=gold.id, first_try=rec["ok"] and rec["retries"] == 0, final_ok=rec["ok"])
+        rows.append(row)
+    run["per_dump"] = rows
+    run["total"] = aggregate(rows)
 
 
 def corrected_coverage(run_dir: Path, golden_dir: Path, labels: dict, embed: Embedder, threshold: float) -> float | None:
@@ -143,6 +158,8 @@ def compare_markdown(by_model: dict[str, list[dict]]) -> str:
         "",
         "± 0.0 koşuların aynı çıktıyı verdiğini gösterir, örneklem belirsizliğini ölçmez; 134 golden işte 1 iş yaklaşık 0.75 puandır.",
         "",
+        "Kalite metrikleri kayıtlı extraction'lardan güncel kodla (tarih çözücü, sıralama, eşik) yeniden hesaplanır; judge, uydurma ve perf sütunları koşu anındaki değerlerdir.",
+        "",
         "tok/s modeller arasında kıyaslanamaz: gpt-oss reasoning modelidir ve completion_tokens gizli düşünme token'larını da içerir; iş başına latency kıyaslanır. Uzak API'de 'soğuk ilk çağrı' model yükleme değil bağlantı kurma süresidir.",
     ]
     return "\n".join(lines) + "\n"
@@ -160,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     labels = load_labels(ROOT / "eval" / "human_labels" / "match_pairs.csv")
     embed = cached(real_embedder)
     for run in (r for runs in by_model.values() for r in runs):
+        rescore(run, ROOT / "eval" / "golden", embed)
         run["total"].update(fixed_denominator(run["per_dump"], ROOT / "eval" / "golden"))
         run["total"]["coverage_corrected"] = corrected_coverage(run["dir"], ROOT / "eval" / "golden", labels, embed, settings.eval.match_threshold)
     out = ROOT / "results" / "compare.md"
