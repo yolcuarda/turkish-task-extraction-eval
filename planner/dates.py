@@ -4,42 +4,44 @@ from datetime import date, timedelta
 
 from planner.schemas import ResolvedTask, Task
 
+FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
 WEEKDAYS = {
     "pazartesi": 0,
-    "salı": 1,
-    "çarşamba": 2,
-    "perşembe": 3,
+    "sali": 1,
+    "carsamba": 2,
+    "persembe": 3,
     "cumartesi": 5,
     "cuma": 4,
     "pazar": 6,
 }
 MONTHS = {
     "ocak": 1,
-    "ocağ": 1,
-    "şubat": 2,
+    "ocag": 1,
+    "subat": 2,
     "mart": 3,
     "nisan": 4,
-    "mayıs": 5,
+    "mayis": 5,
     "haziran": 6,
     "temmuz": 7,
-    "ağustos": 8,
-    "eylül": 9,
+    "agustos": 8,
+    "eylul": 9,
     "ekim": 10,
-    "kasım": 11,
-    "aralık": 12,
-    "aralığ": 12,
+    "kasim": 11,
+    "aralik": 12,
+    "aralig": 12,
 }
-UNITS = {"bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, "yedi": 7, "sekiz": 8, "dokuz": 9}
+UNITS = {"bir": 1, "iki": 2, "uc": 3, "dort": 4, "bes": 5, "alti": 6, "yedi": 7, "sekiz": 8, "dokuz": 9}
 TENS = {"on": 10, "yirmi": 20, "otuz": 30}
-UNSUPPORTED_TENS = ["kırk", "elli", "altmış", "yetmiş", "seksen", "doksan", "yüz"]
-PAST = ["geçen", "geçen hafta", "geçen haftaki", "geçtiğimiz", "evvelki"]
+UNSUPPORTED_TENS = ["kirk", "elli", "altmis", "yetmis", "seksen", "doksan", "yuz"]
+PAST = ["gecen", "gecen hafta", "gecen haftaki", "gectigimiz", "evvelki"]
 
-POSSESSIVE = r"(?:sı|si|su|sü|nın|nin|nun|nün|ın|in|un|ün)?"
-CASE = r"(?:nda|nde|ndan|nden|na|ne|ya|ye|yı|yi|yu|yü|dan|den|tan|ten|da|de|ta|te|ın|in|un|ün|ki|kü|a|e|ı|i|u|ü)?"
+POSSESSIVE = r"(?:si|su|nin|nun|in|un)?"
+CASE = r"(?:nda|nde|ndan|nden|na|ne|ya|ye|yi|yu|dan|den|tan|ten|da|de|ta|te|in|un|ki|ku|a|e|i|u)?"
 SUFFIX = POSSESSIVE + CASE
 END = r"(?!\w)"
 START = r"(?<!\w)"
-NEXT_WEEK = r"(?:haftaya|gelecek hafta|önümüzdeki hafta)"
+NEXT_WEEK = r"(?:haftaya|gelecek hafta|onumuzdeki hafta)"
 
 
 def alt(words) -> str:
@@ -52,7 +54,7 @@ def not_after(words) -> str:
 
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFC", text)
-    text = text.replace("İ", "i").replace("I", "ı").lower()
+    text = text.replace("İ", "i").lower().translate(FOLD)
     text = re.sub(r"['’`´]", "", text)
     text = re.sub(r"[^\w\s./]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
@@ -100,11 +102,11 @@ NUM = "(" + alt(TENS) + "(?: " + alt(UNITS) + ")?|" + alt(UNITS) + r"|\d{1,4})"
 NUMERIC_DATE_START = r"(?<![\w./])(?<!saat )"
 
 RULES = [
-    (re.compile(START + r"yarından sonra" + SUFFIX + END), lambda m, t: t + timedelta(days=2)),
-    (re.compile(START + r"öbür gün" + SUFFIX + END), lambda m, t: t + timedelta(days=2)),
-    (re.compile(START + NEXT_WEEK + r" bugün" + SUFFIX + END), lambda m, t: t + timedelta(days=7)),
-    (re.compile(START + r"bugün" + SUFFIX + END), lambda m, t: t),
-    (re.compile(START + r"yarın" + SUFFIX + END), lambda m, t: t + timedelta(days=1)),
+    (re.compile(START + r"yarindan sonra" + SUFFIX + END), lambda m, t: t + timedelta(days=2)),
+    (re.compile(START + r"obur gun" + SUFFIX + END), lambda m, t: t + timedelta(days=2)),
+    (re.compile(START + NEXT_WEEK + r" bugun" + SUFFIX + END), lambda m, t: t + timedelta(days=7)),
+    (re.compile(START + r"bugun" + SUFFIX + END), lambda m, t: t),
+    (re.compile(START + r"yarin" + SUFFIX + END), lambda m, t: t + timedelta(days=1)),
     (
         re.compile(START + NEXT_WEEK + " " + WD + SUFFIX + END),
         lambda m, t: following_week(t, WEEKDAYS[m.group(1)]),
@@ -116,7 +118,7 @@ RULES = [
     (
         re.compile(
             not_after(UNSUPPORTED_TENS) + r"(?<![\d.,])" + START + NUM
-            + r" (?:gün sonra" + SUFFIX + r"|gün içinde|güne kadar)" + END
+            + r" (?:gun sonra" + SUFFIX + r"|gun icinde|gune kadar)" + END
         ),
         lambda m, t: t + timedelta(days=number(m.group(1))),
     ),
@@ -125,7 +127,7 @@ RULES = [
         lambda m, t: build_date(t, int(m.group(1)), MONTHS[m.group(2)], year_of(m.group(3))),
     ),
     (
-        re.compile(NUMERIC_DATE_START + r"(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?!\d|\.\d|\s*gün(?!ü))"),
+        re.compile(NUMERIC_DATE_START + r"(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?!\d|\.\d|\s*gun(?!u))"),
         lambda m, t: build_date(t, int(m.group(1)), int(m.group(2)), year_of(m.group(3))),
     ),
 ]

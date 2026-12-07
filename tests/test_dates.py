@@ -8,53 +8,57 @@ from planner.schemas import Task
 
 THURSDAY = date(2026, 12, 3)
 MONDAY = date(2026, 12, 28)
+ASCII = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
+RESOLVES = [
+    ("bugün", date(2026, 12, 3)),
+    ("yarın akşam", date(2026, 12, 4)),
+    ("yarına kadar", date(2026, 12, 4)),
+    ("yarından sonra", date(2026, 12, 5)),
+    ("perşembe", date(2026, 12, 3)),
+    ("PERŞEMBE", date(2026, 12, 3)),
+    ("cuma", date(2026, 12, 4)),
+    ("cumaya kadar", date(2026, 12, 4)),
+    ("cumartesi", date(2026, 12, 5)),
+    ("cumartesi'ye", date(2026, 12, 5)),
+    ("pazar", date(2026, 12, 6)),
+    ("pazartesiye", date(2026, 12, 7)),
+    ("salı", date(2026, 12, 8)),
+    ("çarşamba", date(2026, 12, 9)),
+    ("haftaya pazartesi", date(2026, 12, 7)),
+    ("haftaya salı", date(2026, 12, 8)),
+    ("haftaya perşembe", date(2026, 12, 10)),
+    ("haftaya pazar", date(2026, 12, 13)),
+    ("3 gün sonra", date(2026, 12, 6)),
+    ("iki gün içinde", date(2026, 12, 5)),
+    ("10 gün sonra", date(2026, 12, 13)),
+    ("15 Aralık", date(2026, 12, 15)),
+    ("15 aralığa kadar", date(2026, 12, 15)),
+    ("15.12", date(2026, 12, 15)),
+    ("15/12", date(2026, 12, 15)),
+    ("15.12.2026", date(2026, 12, 15)),
+    ("1 aralık", date(2026, 12, 1)),
+    ("5 Ocak", date(2027, 1, 5)),
+    ("15 Haziran", date(2027, 6, 15)),
+    ("3 Kasım", date(2026, 11, 3)),
+    ("2 Kasım", date(2027, 11, 2)),
+    ("Pazartesi vize var", date(2026, 12, 7)),
+    ("Cumaya kadar staj başvurusunu bitirmeliyim", date(2026, 12, 4)),
+    ("3 gün sonra proje teslimi var", date(2026, 12, 6)),
+    ("Bugün mutlaka faturayı yatır.", date(2026, 12, 3)),
+    ("öbür gün", date(2026, 12, 5)),
+    ("gelecek hafta cuma", date(2026, 12, 11)),
+    ("bu cuma akşam saat 5", date(2026, 12, 4)),
+]
 
 
-@pytest.mark.parametrize(
-    "text,expected",
-    [
-        ("bugün", date(2026, 12, 3)),
-        ("yarın akşam", date(2026, 12, 4)),
-        ("yarına kadar", date(2026, 12, 4)),
-        ("yarından sonra", date(2026, 12, 5)),
-        ("perşembe", date(2026, 12, 3)),
-        ("PERŞEMBE", date(2026, 12, 3)),
-        ("cuma", date(2026, 12, 4)),
-        ("cumaya kadar", date(2026, 12, 4)),
-        ("cumartesi", date(2026, 12, 5)),
-        ("cumartesi'ye", date(2026, 12, 5)),
-        ("pazar", date(2026, 12, 6)),
-        ("pazartesiye", date(2026, 12, 7)),
-        ("salı", date(2026, 12, 8)),
-        ("çarşamba", date(2026, 12, 9)),
-        ("haftaya pazartesi", date(2026, 12, 7)),
-        ("haftaya salı", date(2026, 12, 8)),
-        ("haftaya perşembe", date(2026, 12, 10)),
-        ("haftaya pazar", date(2026, 12, 13)),
-        ("3 gün sonra", date(2026, 12, 6)),
-        ("iki gün içinde", date(2026, 12, 5)),
-        ("10 gün sonra", date(2026, 12, 13)),
-        ("15 Aralık", date(2026, 12, 15)),
-        ("15 aralığa kadar", date(2026, 12, 15)),
-        ("15.12", date(2026, 12, 15)),
-        ("15/12", date(2026, 12, 15)),
-        ("15.12.2026", date(2026, 12, 15)),
-        ("1 aralık", date(2026, 12, 1)),
-        ("5 Ocak", date(2027, 1, 5)),
-        ("15 Haziran", date(2027, 6, 15)),
-        ("3 Kasım", date(2026, 11, 3)),
-        ("2 Kasım", date(2027, 11, 2)),
-        ("Pazartesi vize var", date(2026, 12, 7)),
-        ("Cumaya kadar staj başvurusunu bitirmeliyim", date(2026, 12, 4)),
-        ("3 gün sonra proje teslimi var", date(2026, 12, 6)),
-        ("Bugün mutlaka faturayı yatır.", date(2026, 12, 3)),
-        ("öbür gün", date(2026, 12, 5)),
-        ("gelecek hafta cuma", date(2026, 12, 11)),
-        ("bu cuma akşam saat 5", date(2026, 12, 4)),
-    ],
-)
+@pytest.mark.parametrize("text,expected", RESOLVES)
 def test_resolves(text, expected):
     assert resolve_deadline(text, THURSDAY) == expected
+
+
+@pytest.mark.parametrize("text,expected", RESOLVES)
+def test_resolves_ascii_spelling(text, expected):
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == expected
 
 
 @pytest.mark.parametrize(
@@ -74,6 +78,22 @@ def test_resolves(text, expected):
 )
 def test_unresolvable(text):
     assert resolve_deadline(text, THURSDAY) is None
+    assert resolve_deadline(text and text.translate(ASCII), THURSDAY) is None
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("10 aralik ta", date(2026, 12, 10)),
+        ("14 KASIM da", date(2026, 11, 14)),
+        ("15 ARALIK", date(2026, 12, 15)),
+        ("yarindan sonra", date(2026, 12, 5)),
+        ("yarin ogleye kadar", date(2026, 12, 4)),
+        ("onumuzdeki hafta carsamba", date(2026, 12, 9)),
+    ],
+)
+def test_resolves_ascii_phrases(text, expected):
+    assert resolve_deadline(text, THURSDAY) == expected
 
 
 @pytest.mark.parametrize(
@@ -127,6 +147,7 @@ FRIDAY = date(2026, 12, 4)
 )
 def test_review_regressions(text, today, expected):
     assert resolve_deadline(text, today) == expected
+    assert resolve_deadline(text.translate(ASCII), today) == expected
 
 
 def make_task(task_id, deadline_text):
