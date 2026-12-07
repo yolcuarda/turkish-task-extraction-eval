@@ -100,3 +100,13 @@ def test_transport_error_raises_llm_error(setup):
     with pytest.raises(LLMError):
         call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
     assert read_log(log)[0]["ok"] is False
+
+
+def test_remote_rate_limit_is_retried(setup, monkeypatch):
+    install, log = setup
+    monkeypatch.setattr(llm.settings.llm, "api_key_env", "X")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    response = httpx.Response(429, request=httpx.Request("POST", "https://api.example/v1/chat/completions"))
+    client = install([openai.RateLimitError("slow down", response=response, body=None), json.dumps(VALID)])
+    assert call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v").tasks[0].id == 1
+    assert client.calls == 2 and read_log(log)[0]["retries"] == 0 and read_log(log)[0]["backoff_ms"] == 2000

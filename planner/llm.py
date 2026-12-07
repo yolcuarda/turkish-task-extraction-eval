@@ -10,6 +10,8 @@ from pydantic import BaseModel, ValidationError
 from planner.config import ROOT, settings
 
 T = TypeVar("T", bound=BaseModel)
+BACKOFF_S = (2, 4, 8, 16, 32)
+TRANSIENT = (openai.RateLimitError, openai.InternalServerError, openai.APITimeoutError, openai.APIConnectionError)
 
 
 class LLMError(Exception):
@@ -48,7 +50,7 @@ def _short_error(exc: Exception) -> str:
     return str(exc)[:300]
 
 
-def _log(purpose: str, prompt_version: str, usage: list[int], start: float, retries: int, error: str | None) -> None:
+def _log(purpose: str, prompt_version: str, usage: list[int], start: float, counter: dict, error: str | None) -> None:
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "purpose": purpose,
@@ -57,7 +59,8 @@ def _log(purpose: str, prompt_version: str, usage: list[int], start: float, retr
         "prompt_tokens": usage[0],
         "completion_tokens": usage[1],
         "latency_ms": round((time.perf_counter() - start) * 1000),
-        "retries": retries,
+        "retries": counter["retries"],
+        "backoff_ms": counter["backoff_ms"],
         "ok": error is None,
         "error": error,
     }
@@ -67,13 +70,11 @@ def _log(purpose: str, prompt_version: str, usage: list[int], start: float, retr
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: dict) -> T:
-    client = get_client()
-    attempts = settings.llm.max_retries + 1
-    raw = errors = ""
-    for attempt in range(attempts):
+def _create(client: openai.OpenAI, msgs: list[dict], schema: type[BaseModel], counter: dict):
+    delays = BACKOFF_S if settings.llm.api_key_env else ()
+    for delay in (*delays, None):
         try:
-            resp = client.chat.completions.create(
+            return client.chat.completions.create(
                 model=settings.llm.model,
                 temperature=settings.llm.temperature,
                 messages=msgs,
@@ -83,8 +84,21 @@ def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: 
                 },
                 extra_body=None if settings.llm.api_key_env else {"keep_alive": settings.llm.keep_alive},
             )
+        except TRANSIENT as exc:
+            if delay is None:
+                raise LLMError(f"LLM request failed after retries ({type(exc).__name__}): {exc}") from exc
+            time.sleep(delay)
+            counter["backoff_ms"] += delay * 1000
         except openai.OpenAIError as exc:
             raise LLMError(f"LLM request failed ({type(exc).__name__}): {exc}") from exc
+
+
+def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: dict) -> T:
+    client = get_client()
+    attempts = settings.llm.max_retries + 1
+    raw = errors = ""
+    for attempt in range(attempts):
+        resp = _create(client, msgs, schema, counter)
         if resp.usage is not None:
             usage[0] += resp.usage.prompt_tokens or 0
             usage[1] += resp.usage.completion_tokens or 0
@@ -107,12 +121,12 @@ def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: 
 
 def call_structured(messages: list[dict], schema: type[T], *, purpose: str, prompt_version: str) -> T:
     usage = [0, 0]
-    counter = {"retries": 0}
+    counter = {"retries": 0, "backoff_ms": 0}
     start = time.perf_counter()
     try:
         result = _attempt_loop(list(messages), schema, usage, counter)
     except LLMError as exc:
-        _log(purpose, prompt_version, usage, start, counter["retries"], str(exc))
+        _log(purpose, prompt_version, usage, start, counter, str(exc))
         raise
-    _log(purpose, prompt_version, usage, start, counter["retries"], None)
+    _log(purpose, prompt_version, usage, start, counter, None)
     return result

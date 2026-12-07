@@ -37,16 +37,17 @@ def new_records(before: int) -> list[dict]:
 
 
 def new_extract_record(before: int) -> dict | None:
-    records = [r for r in new_records(before) if r.get("purpose") == "extract"]
+    records = [r for r in new_records(before) if r.get("purpose") == "extract" and r.get("model") == settings.llm.model]
     return records[-1] if records else None
 
 
 def perf_summary(records: list[dict], model: str) -> dict:
     mine = [r for r in records if r.get("model") == model]
-    out = {"cold_start_ms": mine[0]["latency_ms"] if mine else None}
+    net = lambda r: r["latency_ms"] - r.get("backoff_ms", 0)
+    out = {"cold_start_ms": net(mine[0]) if mine else None, "backoff_ms_total": sum(r.get("backoff_ms", 0) for r in mine)}
     for purpose in ("extract", "guide"):
         rs = [r for r in mine[1:] if r.get("purpose") == purpose]
-        lat = sorted(r["latency_ms"] for r in rs)
+        lat = sorted(net(r) for r in rs)
         total_s = sum(lat) / 1000
         out[purpose] = {
             "n": len(lat),

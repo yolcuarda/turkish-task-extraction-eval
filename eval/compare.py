@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import statistics
 import sys
@@ -7,10 +8,13 @@ from pathlib import Path
 
 import numpy as np
 
-from planner.config import ROOT
+from eval.metrics import Embedder, match_titles, real_embedder
+from eval.schema import GoldenDump
+from planner.config import ROOT, settings
 
 QUALITY = [
     ("coverage", "total", "coverage", True),
+    ("coverage (düzeltilmiş)", "total", "coverage_corrected", True),
     ("oversplit", "total", "oversplit", True),
     ("deadline_text", "total", "deadline_text_acc", True),
     ("date e2e (gold tarihli)", "total", "date_e2e_dated_acc", True),
@@ -32,8 +36,41 @@ def load_runs(dirs: list[Path], full_only: bool = False) -> dict[str, list[dict]
         if full_only and m.get("limit") is not None:
             continue
         if m.get("perf") and m.get("model"):
-            by_model[m["model"]].append(m)
+            by_model[m["model"]].append({**m, "dir": d})
     return by_model
+
+
+def load_labels(path: Path) -> dict[tuple[str, str, str], int]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return {(r["dump_id"], r["pred_title"], r["gold_title"]): int(r["is_match"]) for r in csv.DictReader(f) if r["is_match"] in ("0", "1")}
+
+
+def cached(embed: Embedder) -> Embedder:
+    seen: dict[str, np.ndarray] = {}
+
+    def run(titles: list[str]) -> np.ndarray:
+        new = [t for t in dict.fromkeys(titles) if t not in seen]
+        if new:
+            seen.update(zip(new, embed(new)))
+        return np.stack([seen[t] for t in titles])
+
+    return run
+
+
+def corrected_coverage(run_dir: Path, golden_dir: Path, labels: dict, embed: Embedder, threshold: float) -> float | None:
+    path = run_dir / "extractions.jsonl"
+    if not path.exists():
+        return None
+    matched = total = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        rec = json.loads(line)
+        gold = GoldenDump.model_validate_json((golden_dir / f"{rec['dump_id']}.json").read_text(encoding="utf-8"))
+        pred = [t["title"] for t in rec["tasks"]]
+        titles = [t.title for t in gold.tasks]
+        total += len(titles)
+        m = match_titles(pred, titles, embed, -1.0)
+        matched += sum(labels.get((rec["dump_id"], pred[p], titles[g]), int(m.sim[p, g] >= threshold)) for p, g in m.pairs)
+    return matched / total if total else None
 
 
 def mean_sd(values: list[float], pct: bool) -> str:
@@ -46,8 +83,12 @@ def mean_sd(values: list[float], pct: bool) -> str:
     return mean if len(values) < 2 else f"{mean} ± {fmt.format(statistics.stdev(values) * k)}"
 
 
+def timed(runs: list[dict]) -> list[dict]:
+    return [r for r in runs if r["perf"].get("vram_peak_mib") is not None or "backoff_ms_total" in r["perf"]]
+
+
 def pooled(runs: list[dict], purpose: str) -> str:
-    lat = [ms for r in runs for ms in r["perf"][purpose]["latencies_ms"]]
+    lat = [ms for r in timed(runs) for ms in r["perf"][purpose]["latencies_ms"]]
     if not lat:
         return "-"
     return f"{np.percentile(lat, 50):.0f} / {np.percentile(lat, 95):.0f}"
@@ -63,20 +104,22 @@ def compare_markdown(by_model: dict[str, list[dict]]) -> str:
         "ihlal / kenar", "soğuk ilk çağrı ms", "extract p50 / p95 ms", "guide p50 / p95 ms", "tok/s extract", "VRAM MiB (peak − baseline)", "maliyet"]
     lines = ["# Model karşılaştırması", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for model, runs in sorted(by_model.items()):
-        cells = [model, str(len(runs))]
+        cells = [model, str(len(runs)) if len(timed(runs)) == len(runs) else f"{len(runs)} (perf {len(timed(runs))})"]
         for _, section, key, pct in QUALITY:
             cells.append(mean_sd([(r.get(section) or {}).get(key) for r in runs], pct))
         cells.append(f"{sum(r['total']['violations'] for r in runs)} / {sum(r['total'].get('dep_edges', 0) for r in runs)}")
-        colds = [r["perf"].get("cold_start_ms") for r in runs if r["perf"].get("cold_start_ms") is not None]
+        colds = [r["perf"].get("cold_start_ms") for r in timed(runs) if r["perf"].get("cold_start_ms") is not None]
         cells.append(f"{statistics.median(colds):.0f}" if colds else "-")
-        cells += [pooled(runs, "extract"), pooled(runs, "guide"), mean_sd([r["perf"]["extract"]["tok_s"] for r in runs], False)]
+        cells += [pooled(runs, "extract"), pooled(runs, "guide"), mean_sd([r["perf"]["extract"]["tok_s"] for r in timed(runs)], False)]
         local = any(r["perf"].get("vram_peak_mib") is not None for r in runs)
         cells += [vram(runs), "$0 (yerel)" if local else "$0 (free tier)"]
         lines.append("| " + " | ".join(cells) + " |")
     lines += [
         "",
         "Oranlar %; ± koşular arası örnek standart sapma. Latency yüzdelikleri tüm koşuların çağrıları birleştirilerek hesaplanır, retry dahil; her koşunun ilk çağrısı (model yükleme) hariç tutulur ve 'soğuk ilk çağrı' sütununda medyan olarak verilir. "
-        "VRAM, koşu başında Ollama modelleri boşaltıldıktan sonraki baseline'a göre en yüksek artış; tüm GPU belleği ölçülür.",
+        "Uzak API'de rate-limit backoff beklemeleri latency'den çıkarılır; bu bilgi loglanmadan önceki uzak koşular perf sütunlarına katılmaz (koşu sütununda 'perf n'). VRAM, koşu başında Ollama modelleri boşaltıldıktan sonraki baseline'a göre en yüksek artış; tüm GPU belleği ölçülür.",
+        "",
+        "'coverage' embedding eşiğine göre otomatik eşleşmedir. 'coverage (düzeltilmiş)' aynı greedy eşleştirmede elle etiketlenmiş çiftler için insan kararını, etiketsizler için eşiği kullanır.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -90,6 +133,10 @@ def main(argv: list[str] | None = None) -> int:
     if not by_model:
         print("perf bilgisi olan koşu yok; önce run_eval --profile ile koş.", file=sys.stderr)
         return 2
+    labels = load_labels(ROOT / "eval" / "human_labels" / "match_pairs.csv")
+    embed = cached(real_embedder)
+    for run in (r for runs in by_model.values() for r in runs):
+        run["total"]["coverage_corrected"] = corrected_coverage(run["dir"], ROOT / "eval" / "golden", labels, embed, settings.eval.match_threshold)
     out = ROOT / "results" / "compare.md"
     out.write_text(compare_markdown(by_model), encoding="utf-8")
     print(out)

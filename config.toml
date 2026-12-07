@@ -38,3 +38,8 @@ model = "gemma3:4b"
 [profiles.qwen]
 base_url = "http://127.0.0.1:11434/v1"
 model = "qwen2.5:7b"
+
+[profiles.groq]
+base_url = "https://api.groq.com/openai/v1"
+model = "openai/gpt-oss-120b"
+api_key_env = "GROQ_API_KEY"

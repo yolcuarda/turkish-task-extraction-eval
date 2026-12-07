@@ -60,3 +60,40 @@ dump_07,Önlüğü yıka,Laboratuvar önlüğünü yıka,0.9366,1
 dump_21,Eski telefonu sıfırlayıp sat,Eski telefonu sat,0.9395,1
 dump_07,Ekipmanı kontrol et,Fotoğraf ekipmanını kontrol et,0.941,1
 dump_10,Yaprakları topla,Bahçedeki yaprakları topla,0.9426,1
+dump_01,Alkoller konusunu tekrar et,Organik kimya vizesine çalış,0.8688,1
+dump_12,Camasır yap,Çamaşırları as,0.9071,1
+dump_09,Şemsiyeyi al,Şemsiyeyi arkadaştan al,0.9167,1
+dump_12,Salata hazırla,Öğle yemeğini hazırla,0.8994,1
+dump_12,Çorba yap,Öğle yemeğini hazırla,0.9037,0
+dump_11,Ehliyet randevusu al,Ehliyet sınavı randevusu al,0.9305,1
+dump_23,"Sınav haftası başlıyor, hesap makinesinin pilini değiştir",Hesap makinesinin pilini değiştir,0.9178,1
+dump_19,Evde ol,Bakım ustası için evde ol,0.9068,1
+dump_06,"Çamaşır suyu, bulaşık tableti, sünger al",Temizlik malzemesi al,0.8824,1
+dump_06,Mutfak musluğu tamir et,Tesisatçıyı ara,0.8804,1
+dump_08,Şarj aletini ver,Şarj aletini arkadaşa ver,0.9332,1
+dump_09,Vize çalış,Yazılım mühendisliği vizesine çalış,0.8728,1
+dump_25,Bilet al,Sinema için biletleri al,0.8646,1
+dump_03,Komşunun kedisine bak,Kedi için mama ve kum al,0.8924,1
+dump_18,Komşuların geldiğinden önce mutfağı temizle,Mutfağı derin temizle,0.9142,1
+dump_14,İlaca git,Eczaneden ilaç al,0.8885,1
+dump_07,"Haftaya cuma kampüs fotoğraf kulübü toplantısı var, ekipmanı kontrol etmem lazım",Fotoğraf ekipmanını kontrol et,0.9118,1
+dump_03,"Komşunun kedisine bak, mama ve kum al",Kedi için mama ve kum al,0.932,1
+dump_12,Ogrenci kimligini yenile,Öğrenci kimliğini yenile,0.91,1
+dump_16,Yeni yıl için masa takvimi al,Masa takvimi al,0.9192,1
+dump_03,Subnetting örneklerini çöz,Bilgisayar ağları quizine çalış,0.864,1
+dump_20,Sistemde kaydol,Derse kaydol,0.9191,1
+dump_06,Temizlik işini hallet,Temizlik malzemesi al,0.9298,0
+dump_11,Pasaportu yenile,Pasaport yenileme başvurusunu yap,0.9033,1
+dump_09,Ders notlarını al,Hırdavatçıdan alışveriş yap,0.869,0
+dump_10,Koli gönder,Postaneden koli gönder,0.9311,1
+dump_07,Pazartesi sabahı ders başlamadan önce laboratuvar önlüğünü yıka,Laboratuvar önlüğünü yıka,0.928,1
+dump_25,Basketbol maçına git,Basketbol maçı için forma ve ayakkabıları hazırla,0.9094,1
+dump_15,Perşembe akşamı arkadaşlarla yemek,Yemek için masa ayırt,0.868,1
+dump_18,Muhasebeciyle görüşme,Muhasebeciye uğra,0.9037,1
+dump_09,Ders notlarını temin et,Hırdavatçıdan alışveriş yap,0.8694,0
+dump_20,Cop kutularını dışarı cıkar,Çöp kutularını dışarı çıkar,0.9285,1
+dump_20,Masayı kur ve sandalyeleri taşı,Masayı kur,0.9138,1
+dump_10,İlac al,Eczaneden ilaç al,0.8776,1
+dump_03,Komşunun kedisine bak ve mama/kum al,Kedi için mama ve kum al,0.9358,1
+dump_15,İnternet sağlayıcısını ara ve hız sorununu sor,İnternet sağlayıcısını ara,0.92,1
+dump_15,Internet sağlayıcısını arayıp hız sorununu sor,İnternet sağlayıcısını ara,0.9357,1

@@ -34,6 +34,12 @@ def test_perf_summary_percentiles_and_tok_s():
     assert p["guide"]["n"] == 0 and p["guide"]["p50_ms"] is None
 
 
+def test_perf_summary_subtracts_backoff():
+    recs = [{"purpose": "guide", "model": "m", "latency_ms": ms, "completion_tokens": 100, "backoff_ms": b} for ms, b in ((900, 0), (5000, 4000), (1000, 0))]
+    p = perf_summary(recs, "m")
+    assert p["guide"]["latencies_ms"] == [1000, 1000] and p["backoff_ms_total"] == 4000
+
+
 def test_vram_peak_tracks_max():
     values = iter([10, 50, 30] + [20] * 1000)
     with VramPeak(interval_s=0.001, read=lambda: next(values)) as v:
