@@ -16,8 +16,10 @@ QUALITY = [
     ("coverage", "total", "coverage", True),
     ("coverage (düzeltilmiş)", "total", "coverage_corrected", True),
     ("oversplit", "total", "oversplit", True),
-    ("deadline_text", "total", "deadline_text_acc", True),
-    ("date e2e (gold tarihli)", "total", "date_e2e_dated_acc", True),
+    ("deadline_text (tüm gold)", "total", "deadline_text_all", True),
+    ("date e2e (tüm gold-tarihli)", "total", "date_e2e_all", True),
+    ("deadline_text (eşleşenler)", "total", "deadline_text_acc", True),
+    ("date e2e (gold tarihli, eşleşenler)", "total", "date_e2e_dated_acc", True),
     ("tau extract", "total", "tau_extract_mean", False),
     ("judge fsc", "judge", "first_step_concrete", False),
     ("judge coh", "judge", "coherence", False),
@@ -35,6 +37,12 @@ def load_runs(dirs: list[Path], full_only: bool = False) -> dict[str, list[dict]
         m = json.loads(path.read_text(encoding="utf-8"))
         if full_only and m.get("limit") is not None:
             continue
+        infra = sum((m.get("infra_errors") or {}).values())
+        if full_only and infra:
+            print(f"atlandı: {d.name} ({infra} altyapı hatası)", file=sys.stderr)
+            continue
+        if m.get("threshold") not in (None, settings.eval.match_threshold):
+            print(f"uyarı: {d.name} eşik {m['threshold']} ile koşulmuş, geçerli eşik {settings.eval.match_threshold}", file=sys.stderr)
         if m.get("perf") and m.get("model"):
             by_model[m["model"]].append({**m, "dir": d})
     return by_model
@@ -71,6 +79,16 @@ def corrected_coverage(run_dir: Path, golden_dir: Path, labels: dict, embed: Emb
         m = match_titles(pred, titles, embed, -1.0)
         matched += sum(labels.get((rec["dump_id"], pred[p], titles[g]), int(m.sim[p, g] >= threshold)) for p, g in m.pairs)
     return matched / total if total else None
+
+
+def fixed_denominator(per_dump: list[dict], golden_dir: Path) -> dict[str, float | None]:
+    golds = [GoldenDump.model_validate_json((golden_dir / f"{r['dump_id']}.json").read_text(encoding="utf-8")) for r in per_dump]
+    tasks = sum(len(g.tasks) for g in golds)
+    dated = sum(t.deadline is not None for g in golds for t in g.tasks)
+    return {
+        "deadline_text_all": sum(r["deadline_text_ok"] for r in per_dump) / tasks if tasks else None,
+        "date_e2e_all": sum(r["date_e2e_dated_ok"] for r in per_dump) / dated if dated else None,
+    }
 
 
 def mean_sd(values: list[float], pct: bool) -> str:
@@ -120,6 +138,12 @@ def compare_markdown(by_model: dict[str, list[dict]]) -> str:
         "Uzak API'de rate-limit backoff beklemeleri latency'den çıkarılır; bu bilgi loglanmadan önceki uzak koşular perf sütunlarına katılmaz (koşu sütununda 'perf n'). VRAM, koşu başında Ollama modelleri boşaltıldıktan sonraki baseline'a göre en yüksek artış; tüm GPU belleği ölçülür.",
         "",
         "'coverage' embedding eşiğine göre otomatik eşleşmedir. 'coverage (düzeltilmiş)' aynı greedy eşleştirmede elle etiketlenmiş çiftler için insan kararını, etiketsizler için eşiği kullanır.",
+        "",
+        "'(tüm gold)' sütunlarında payda her model için aynıdır ve eşleşmeyen iş yanlış sayılır; '(eşleşenler)' sütunlarının paydası yalnızca eşleşen çiftlerdir ve modele göre değişir.",
+        "",
+        "± 0.0 koşuların aynı çıktıyı verdiğini gösterir, örneklem belirsizliğini ölçmez; 134 golden işte 1 iş yaklaşık 0.75 puandır.",
+        "",
+        "tok/s modeller arasında kıyaslanamaz: gpt-oss reasoning modelidir ve completion_tokens gizli düşünme token'larını da içerir; iş başına latency kıyaslanır. Uzak API'de 'soğuk ilk çağrı' model yükleme değil bağlantı kurma süresidir.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -136,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     labels = load_labels(ROOT / "eval" / "human_labels" / "match_pairs.csv")
     embed = cached(real_embedder)
     for run in (r for runs in by_model.values() for r in runs):
+        run["total"].update(fixed_denominator(run["per_dump"], ROOT / "eval" / "golden"))
         run["total"]["coverage_corrected"] = corrected_coverage(run["dir"], ROOT / "eval" / "golden", labels, embed, settings.eval.match_threshold)
     out = ROOT / "results" / "compare.md"
     out.write_text(compare_markdown(by_model), encoding="utf-8")

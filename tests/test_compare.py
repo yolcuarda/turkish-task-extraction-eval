@@ -2,7 +2,8 @@ import json
 
 import numpy as np
 
-from eval.compare import compare_markdown, corrected_coverage, load_labels, load_runs
+from eval.compare import compare_markdown, corrected_coverage, fixed_denominator, load_labels, load_runs
+from planner.config import ROOT
 
 
 def test_corrected_coverage_overrides_threshold_with_labels(tmp_path):
@@ -61,3 +62,21 @@ def test_default_scan_skips_limited_runs(tmp_path):
     (d / "metrics.json").write_text(json.dumps({**m, "limit": 2}), encoding="utf-8")
     assert load_runs([d], full_only=True) == {}
     assert len(load_runs([d])["gemma"]) == 1
+
+
+def test_infra_error_runs_are_skipped_and_threshold_mismatch_warns(tmp_path, capsys):
+    d = run(tmp_path, "bad", "gemma", 1.0, [100])
+    m = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
+    (d / "metrics.json").write_text(json.dumps({**m, "infra_errors": {"extract": 2, "guide": 0}, "threshold": 0.5}), encoding="utf-8")
+    assert load_runs([d], full_only=True) == {}
+    assert "bad (2 altyapı hatası)" in capsys.readouterr().err
+    assert len(load_runs([d])["gemma"]) == 1
+    assert "eşik 0.5" in capsys.readouterr().err
+
+
+def test_fixed_denominator_uses_all_gold_tasks():
+    golden = ROOT / "eval" / "golden"
+    tasks = json.loads((golden / "dump_01.json").read_text(encoding="utf-8"))["tasks"]
+    dated = sum(t["deadline"] is not None for t in tasks)
+    out = fixed_denominator([{"dump_id": "dump_01", "deadline_text_ok": 1, "date_e2e_dated_ok": 1}], golden)
+    assert out == {"deadline_text_all": 1 / len(tasks), "date_e2e_all": 1 / dated}

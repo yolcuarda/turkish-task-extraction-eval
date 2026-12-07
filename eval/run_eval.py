@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import json
 import sys
 import time
@@ -14,7 +15,7 @@ from planner import extract, guide
 from planner.config import ROOT, settings
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
-from planner.llm import LLMError
+from planner.llm import LLMError, LLMOutputError
 from planner.ollama_server import ensure_ollama, unload_all
 from planner.schemas import Task
 
@@ -74,7 +75,7 @@ def fmt(v: float | int | None, pct: bool = True) -> str:
     return f"{v * 100:.1f}%" if pct else f"{v:.3f}"
 
 
-def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None, judge_model: str | None, perf: dict | None = None) -> str:
+def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | None, judge_model: str | None, perf: dict | None = None, infra: dict | None = None) -> str:
     from eval.judge import PROMPT_VERSION as JUDGE_PROMPT
 
     judge = f"{judge_model} ({JUDGE_PROMPT})" if judge_model else "yok"
@@ -102,6 +103,8 @@ def results_markdown(name: str, agg: dict, rows: list[dict], judge_agg: dict | N
         f"| tau-b (extract alanlar) | {fmt(agg['tau_extract_mean'], False)} (tanımsız: {agg['tau_extract_undefined']}) |",
         f"| bağımlılık ihlali | {agg['violations']} / {agg['dep_edges']} değerlendirilebilir kenar |",
     ]
+    if infra:
+        lines.append(f"| altyapı hatası (extract / guide) | {infra['extract']} / {infra['guide']} |")
     if judge_agg:
         for k, v in judge_agg.items():
             lines.append(f"| judge: {k} | {fmt(v, False)} |")
@@ -187,10 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     records: list[GuideRecord] = []
     t0 = time.perf_counter()
     log_start = log_line_count()
-    vram = VramPeak() if local else None
-    if vram:
-        vram.__enter__()
-    with (run_dir / "extractions.jsonl").open("w", encoding="utf-8") as ext_f:
+    infra = {"extract": 0, "guide": 0}
+    with (VramPeak() if local else contextlib.nullcontext()) as vram, (run_dir / "extractions.jsonl").open("w", encoding="utf-8") as ext_f:
         for g in dumps:
             before = log_line_count()
             pred: list[Task] = []
@@ -199,6 +200,7 @@ def main(argv: list[str] | None = None) -> int:
                 pred = list(extract_tasks(g.dump).tasks)
             except LLMError as exc:
                 error = str(exc)
+                infra["extract"] += not isinstance(exc, LLMOutputError)
             rec = new_extract_record(before)
             final_ok = error is None and bool(rec and rec["ok"])
             first_try = final_ok and rec["retries"] == 0
@@ -222,7 +224,8 @@ def main(argv: list[str] | None = None) -> int:
             for rt in ranking.tasks[: settings.eval.guide_top_k]:
                 try:
                     guide = generate_guide(rt, g.today)
-                except LLMError:
+                except LLMError as exc:
+                    infra["guide"] += not isinstance(exc, LLMOutputError)
                     continue
                 records.append(
                     GuideRecord(
@@ -237,8 +240,6 @@ def main(argv: list[str] | None = None) -> int:
                 )
             print(f"{g.id}: pred={len(pred)} gold={len(g.tasks)} matched={row['matched']} ok={final_ok}", flush=True)
 
-    if vram:
-        vram.__exit__(None, None, None)
     perf = perf_summary(new_records(log_start), settings.llm.model)
     perf["vram_peak_mib"] = vram.peak if vram else None
     perf["vram_baseline_mib"] = vram.baseline if vram else None
@@ -255,14 +256,15 @@ def main(argv: list[str] | None = None) -> int:
     def write_outputs(judge_agg: dict | None, judge_model: str | None) -> None:
         (run_dir / "metrics.json").write_text(
             json.dumps(
-                {"model": settings.llm.model, "profile": args.profile, "limit": args.limit, "total": agg, "perf": perf,
+                {"model": settings.llm.model, "profile": args.profile, "limit": args.limit, "threshold": settings.eval.match_threshold,
+                 "embed_model": settings.eval.embed_model, "infra_errors": infra, "total": agg, "perf": perf,
                  "judge_model": judge_model, "judge": judge_agg, "per_dump": rows},
                 ensure_ascii=False,
                 indent=2,
             ),
             encoding="utf-8",
         )
-        (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg, judge_model, perf), encoding="utf-8")
+        (results_dir / f"{name}.md").write_text(results_markdown(name, agg, rows, judge_agg, judge_model, perf, infra), encoding="utf-8")
 
     write_outputs(None, None)
     if not args.no_judge:
@@ -274,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
         except JudgeError as exc:
             print(f"Judge başarısız, metrikler judge'sız yazıldı: {exc}", file=sys.stderr)
     print(f"run: {run_dir}\nresults: {results_dir / (name + '.md')}\nwall: {time.perf_counter() - t0:.0f}s")
+    if any(infra.values()):
+        print(f"Uyarı: altyapı hatası (extract {infra['extract']}, guide {infra['guide']}); bu koşu karşılaştırmaya alınmaz.", file=sys.stderr)
+        return 3
     return 0
 
 

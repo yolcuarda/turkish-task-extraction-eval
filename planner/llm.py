@@ -11,6 +11,7 @@ from planner.config import ROOT, settings
 
 T = TypeVar("T", bound=BaseModel)
 BACKOFF_S = (2, 4, 8, 16, 32)
+MAX_BACKOFF_S = 120
 TRANSIENT = (openai.RateLimitError, openai.InternalServerError, openai.APITimeoutError, openai.APIConnectionError)
 
 
@@ -70,6 +71,15 @@ def _log(purpose: str, prompt_version: str, usage: list[int], start: float, coun
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def _retry_after(exc: Exception) -> float:
+    if not isinstance(exc, openai.RateLimitError):
+        return 0
+    try:
+        return float(exc.response.headers.get("retry-after", 0))
+    except ValueError:
+        return 0
+
+
 def _create(client: openai.OpenAI, msgs: list[dict], schema: type[BaseModel], counter: dict):
     delays = BACKOFF_S if settings.llm.api_key_env else ()
     for delay in (*delays, None):
@@ -87,8 +97,9 @@ def _create(client: openai.OpenAI, msgs: list[dict], schema: type[BaseModel], co
         except TRANSIENT as exc:
             if delay is None:
                 raise LLMError(f"LLM request failed after retries ({type(exc).__name__}): {exc}") from exc
-            time.sleep(delay)
-            counter["backoff_ms"] += delay * 1000
+            wait = min(max(delay, _retry_after(exc)), MAX_BACKOFF_S)
+            time.sleep(wait)
+            counter["backoff_ms"] += round(wait * 1000)
         except openai.OpenAIError as exc:
             raise LLMError(f"LLM request failed ({type(exc).__name__}): {exc}") from exc
 

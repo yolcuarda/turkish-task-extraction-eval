@@ -102,6 +102,18 @@ def test_transport_error_raises_llm_error(setup):
     assert read_log(log)[0]["ok"] is False
 
 
+@pytest.mark.parametrize("header,expected_ms", [("7", 7000), ("500", 120000), ("soon", 2000)])
+def test_retry_after_header_sets_backoff(setup, monkeypatch, header, expected_ms):
+    install, log = setup
+    monkeypatch.setattr(llm.settings.llm, "api_key_env", "X")
+    slept = []
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    response = httpx.Response(429, headers={"retry-after": header}, request=httpx.Request("POST", "https://api.example/v1/chat/completions"))
+    install([openai.RateLimitError("slow down", response=response, body=None), json.dumps(VALID)])
+    call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert slept == [expected_ms / 1000] and read_log(log)[0]["backoff_ms"] == expected_ms
+
+
 def test_remote_rate_limit_is_retried(setup, monkeypatch):
     install, log = setup
     monkeypatch.setattr(llm.settings.llm, "api_key_env", "X")
