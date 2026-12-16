@@ -1,6 +1,15 @@
 # Brain Dump Planner
 
+**Evaluating LLM task extraction from Turkish free text**
+
 Paste a free-form Turkish brain dump and get a prioritized A/B/C task list. A local LLM extracts the tasks, plain Python resolves deadlines and ranks them deterministically, and the LLM generates a step-by-step guide for a task only when you ask for it.
+
+## Results at a glance
+
+- 25 synthetic Turkish dumps with 134 hand-corrected golden tasks; 3 models, 3 runs each.
+- Dates correct end to end: 87.9% for `gpt-oss-120b` (Groq API), 76.6% for the best local model `qwen2.5:7b`, which runs on an 8 GB laptop GPU.
+- The evaluation exposed a resolver bug (Turkish typed without diacritics) that had made the two models look tied on dates.
+- Scope: one small synthetic set labeled by one person. Details and caveats in [Evaluation](#evaluation).
 
 ## Requirements
 
@@ -95,3 +104,7 @@ uv run python -m eval.compare
 `config.toml` holds the model name (`[llm] model`), the evaluation profiles (`[profiles.*]`), scoring weights and, optionally, `ollama_bin` under `[ollama]` if the Ollama binary is not on `PATH`.
 
 LLM calls are logged to `logs/llm_calls.jsonl` (gitignored).
+
+## Next
+
+- Retrieval memory (RAG) over past dumps, evaluated with recall@k and a with/without-memory comparison. Not started.
