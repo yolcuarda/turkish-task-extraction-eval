@@ -30,8 +30,8 @@ def server(monkeypatch):
     st.cache_resource.clear()
 
 
-def parse(at):
-    at.text_area[0].set_value("rapor yaz")
+def parse(at, dump="rapor yaz"):
+    at.text_area[0].set_value(dump)
     at.button[0].click()
     return at.run(timeout=30)
 
@@ -71,3 +71,24 @@ def test_new_row_gets_its_number_only_when_asked(server):
     assert [r["id"] for r in at.session_state["rows"]] == [1, 2]
     assert at.session_state["editor_version"] == 2
     assert not [b for b in at.button if b.label == "Yeni işlere numara ver"]
+
+
+def test_lost_sentences_are_shown_until_the_next_parse(server):
+    at = AppTest.from_file(APP).run(timeout=30)
+    parse(at, "Rapor yaz. Bisikleti sat.")
+    assert len(at.info) == 1
+    assert "Bisikleti sat." in at.info[0].value and "Rapor yaz." not in at.info[0].value
+
+    at.text_area[0].set_value("Bambaşka bir metin.")
+    at.run(timeout=30)
+    assert "Bisikleti sat." in at.info[0].value
+
+    parse(at, "Rapor yaz.")
+    assert not at.info
+
+
+def test_no_tasks_still_explains_itself(server, monkeypatch):
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=[]))
+    at = parse(AppTest.from_file(APP).run(timeout=30), "Selam. Nasılsın?")
+    assert not at.exception
+    assert "Selam." in at.info[0].value and "Nasılsın?" in at.info[0].value

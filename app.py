@@ -4,6 +4,7 @@ from datetime import date
 import streamlit as st
 
 from planner.config import settings
+from planner.coverage import check_coverage
 from planner.dates import resolve_tasks
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
@@ -37,6 +38,15 @@ def call_model(fn, *args):
     except LLMError as exc:
         show_llm_error(exc)
     return None
+
+
+def show_coverage(no_task: list[str], one_of_two: list[str]) -> None:
+    for message, sentences in (
+        ("Bu cümlelerden iş çıkmadı. Eksik varsa tabloya ekle:", no_task),
+        ("Bu cümlelerde iki iş olabilir, bir iş çıktı:", one_of_two),
+    ):
+        if sentences:
+            st.info("\n".join([message, "", *(f"- {s}" for s in sentences)]))
 
 
 def task_key(task) -> str:
@@ -74,11 +84,13 @@ def main() -> None:
             extraction = call_model(extract_tasks, dump)
             if extraction is not None:
                 st.session_state["rows"] = tasks_to_rows(extraction.tasks)
+                st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
                 st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
 
     if "rows" not in st.session_state:
         return
 
+    show_coverage(*st.session_state.get("coverage", ([], [])))
     st.subheader("Görevler")
     edited = st.data_editor(
         st.session_state["rows"],
