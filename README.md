@@ -52,12 +52,12 @@ uv run python -m eval.compare
 | Quality | gemma3:4b | qwen2.5:7b | gpt-oss-120b (Groq) |
 |---|---|---|---|
 | `deadline_text` exact match, of all golden tasks (a task with no phrase counts if none is returned) | 57.5% | 65.7% | 85.8 ± 2.7% |
-| Date correct end to end, of all golden-dated tasks | 63.8% | 76.6% | 87.9 ± 0.6% |
+| Date correct end to end, of all golden-dated tasks | 67.0% | 76.6% | 87.9 ± 0.6% |
 | Coverage (golden tasks found), automatic | 89.6% | 89.6% | 91.0 ± 1.5% |
 | Coverage, human-corrected | 94.0% | 97.0% | 93.5 ± 2.6% |
 | Oversplit / spurious, of predicted tasks | 11.6% / 1.4% | 10.1% / 3.6% | 7.4 ± 1.3% / 1.5 ± 0.7% |
 | Valid JSON on first try | 100% | 100% | 100% |
-| Kendall tau-b vs golden order, extracted fields | 0.552 | 0.750 | 0.828 ± 0.025 |
+| Kendall tau-b vs golden order, extracted fields | 0.605 | 0.750 | 0.828 ± 0.025 |
 | Dependency violations / checkable edges, 3 runs summed | 6 / 15 | 3 / 15 | 0 / 24 |
 | Guide judge, 1–3 (first step concrete / coherence / relevance) | 2.16 / 2.31 / 2.59 | 2.19 / 2.08 / 2.48 | 2.68 ± 0.06 / 2.84 ± 0.03 / 2.83 ± 0.02 |
 | Guides with fabricated details (judge, 75 per run) | 13.3% | 6.7% | 13.3 ± 1.3% |
@@ -90,6 +90,7 @@ uv run python -m eval.compare
 ### How to read the quality figures
 
 - **Resolver fix.** This evaluation showed that the date resolver rejected Turkish typed without diacritics ("persembe" for "perşembe"), 15 of the 103 golden phrases. It was fixed, and the date and ordering figures above are recomputed from the saved model outputs. Before the fix `qwen2.5:7b` and `gpt-oss-120b` looked tied on dates (74.5% vs 73.4%), because the model that copied the text faithfully was penalized most. The resolver now gets all 103 golden phrases right, but the fix was motivated by this set, so that says nothing about unseen text.
+- **"Hafta" rule.** `gemma3:4b` often copies "haftaya cuma" (Friday next week) as "hafta cuma". The resolver used to read that as the coming Friday and now reads it as next week. This moved only `gemma3:4b`: dates from 63.8% to 67.0% (3 of 94 tasks) and tau-b from 0.552 to 0.605. The rule was chosen by looking at the model's outputs on this set, so the gain is a repair of a known error, not evidence of a better model or of better results on unseen text.
 - **What was not rerun.** Guides and judge scores come from the original runs, where the old resolver decided which tasks got a guide. The per-run reports in `results/` also show the numbers as of the run.
 - **Matching.** Predicted and golden titles are matched by `multilingual-e5-base` cosine with greedy 1-1 assignment, threshold 0.895. It was chosen by F0.5, because a false match silently corrupts the deadline and ranking metrics while a missed match only lowers coverage. The original choice used 130 pairs from one `gemma3:4b` run: 37 labeled by hand, 93 with cosine ≥ 0.95 assumed correct.
 - **Threshold recheck.** Across the three models there are 260 distinct pairs: 78 labeled by hand (14 non-matches) and 182 with cosine ≥ 0.94 assumed correct. Under that assumption 0.895 still maximizes F0.5, but the curve is flat (0.970–0.974 between 0.86 and 0.905). On those 78 labeled pairs alone, 0.86 is marginally higher (0.889 vs 0.885).

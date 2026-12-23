@@ -26,6 +26,11 @@ class LLMOutputError(LLMError):
         self.errors = errors
 
 
+class LLMTooLongError(LLMOutputError):
+    def __str__(self) -> str:
+        return "Metin çok uzun: model hepsini işleyemedi. Metni parçalara bölüp tekrar dene."
+
+
 def get_client() -> openai.OpenAI:
     key = "ollama"
     if settings.llm.api_key_env:
@@ -101,6 +106,8 @@ def _create(client: openai.OpenAI, msgs: list[dict], schema: type[BaseModel], co
             time.sleep(wait)
             counter["backoff_ms"] += round(wait * 1000)
         except openai.OpenAIError as exc:
+            if isinstance(exc, openai.BadRequestError) and ("context length" in str(exc) or "context_length" in str(exc)):
+                raise LLMTooLongError("", str(exc)) from exc
             raise LLMError(f"LLM request failed ({type(exc).__name__}): {exc}") from exc
 
 
@@ -108,12 +115,20 @@ def _attempt_loop(msgs: list[dict], schema: type[T], usage: list[int], counter: 
     client = get_client()
     attempts = settings.llm.max_retries + 1
     raw = errors = ""
+    previous_prompt = 0
     for attempt in range(attempts):
         resp = _create(client, msgs, schema, counter)
+        prompt_tokens = 0
         if resp.usage is not None:
-            usage[0] += resp.usage.prompt_tokens or 0
+            prompt_tokens = resp.usage.prompt_tokens or 0
+            usage[0] += prompt_tokens
             usage[1] += resp.usage.completion_tokens or 0
         raw = resp.choices[0].message.content or ""
+        if resp.choices[0].finish_reason == "length":
+            raise LLMTooLongError(raw, "response hit the context limit")
+        if prompt_tokens < previous_prompt:
+            raise LLMTooLongError(raw, f"server dropped messages: prompt {previous_prompt} -> {prompt_tokens} tokens")
+        previous_prompt = prompt_tokens
         try:
             return schema.model_validate_json(raw)
         except ValueError as exc:

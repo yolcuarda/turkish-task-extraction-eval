@@ -6,7 +6,7 @@ import openai
 import pytest
 
 from planner import llm
-from planner.llm import LLMError, LLMOutputError, call_structured
+from planner.llm import LLMError, LLMOutputError, LLMTooLongError, call_structured
 from planner.schemas import Extraction
 
 VALID = {
@@ -37,10 +37,14 @@ class FakeClient:
         out = self.outputs.pop(0)
         if isinstance(out, Exception):
             raise out
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content=out))],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
-        )
+        return out if isinstance(out, SimpleNamespace) else reply(out)
+
+
+def reply(content, finish="stop", prompt=10):
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=finish)],
+        usage=SimpleNamespace(prompt_tokens=prompt, completion_tokens=5),
+    )
 
 
 @pytest.fixture
@@ -122,3 +126,33 @@ def test_remote_rate_limit_is_retried(setup, monkeypatch):
     client = install([openai.RateLimitError("slow down", response=response, body=None), json.dumps(VALID)])
     assert call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v").tasks[0].id == 1
     assert client.calls == 2 and read_log(log)[0]["retries"] == 0 and read_log(log)[0]["backoff_ms"] == 2000
+
+
+@pytest.mark.parametrize(
+    "outputs,calls",
+    [
+        ([reply('{"tasks": [', finish="length")], 1),
+        ([reply(json.dumps(VALID), finish="length")], 1),
+        ([reply("not json", prompt=3000), reply(json.dumps(VALID), prompt=1900)], 2),
+    ],
+)
+def test_truncated_context_raises_instead_of_returning(setup, outputs, calls):
+    install, log = setup
+    client = install(outputs)
+    with pytest.raises(LLMTooLongError, match="Metin çok uzun"):
+        call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert client.calls == calls
+    assert read_log(log)[0]["ok"] is False
+
+
+@pytest.mark.parametrize(
+    "message,expected",
+    [("the prompt is longer than the context length", LLMTooLongError), ("bad schema", LLMError)],
+)
+def test_context_length_400_becomes_too_long(setup, message, expected):
+    install, _ = setup
+    request = httpx.Request("POST", "http://x")
+    install([openai.BadRequestError(message, response=httpx.Response(400, request=request), body=None)])
+    with pytest.raises(LLMError) as info:
+        call_structured(MESSAGES, Extraction, purpose="t", prompt_version="v")
+    assert type(info.value) is expected

@@ -5,7 +5,7 @@ import pytest
 from planner.config import settings
 from planner.dates import resolve_tasks
 from planner.ranking import rank_tasks
-from planner.ui_rows import rows_to_tasks
+from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks
 
 TODAY = date(2026, 12, 3)
 
@@ -63,3 +63,17 @@ def test_cycle_does_not_crash():
 def test_duplicate_id_reassigned():
     tasks = rows_to_tasks([row(id=1), row(id=1, title="b")])
     assert sorted(t.id for t in tasks) == [1, 2]
+
+
+def test_deleted_dependency_target_is_not_reused():
+    rows = [row(id=1, depends_on="3"), row(id=2, title="b"), row(id=None, title="yeni")]
+    tasks = rows_to_tasks(rows)
+    assert [t.id for t in tasks] == [1, 2, 4]
+    assert missing_refs(tasks) == [(1, 3)]
+
+
+def test_assign_ids_persists_once_and_skips_untitled_rows():
+    rows, changed = assign_ids([row(id=1), row(id=None, title="yeni"), row(id=None, title="")])
+    assert changed is True
+    assert [r["id"] for r in rows] == [1, 2, None]
+    assert assign_ids(rows) == (rows, False)

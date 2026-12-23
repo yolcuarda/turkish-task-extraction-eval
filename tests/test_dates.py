@@ -177,3 +177,75 @@ def test_resolve_tasks_unresolved():
     result = resolve_tasks([make_task(1, "bir ara")], THURSDAY)
     assert result[0].deadline is None
     assert result[0].deadline_status == "unresolved"
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("hafta cuma", date(2026, 12, 11)),
+        ("hafta perşembe", date(2026, 12, 10)),
+        ("bu hafta cuma", date(2026, 12, 4)),
+        ("her hafta cuma", date(2026, 12, 4)),
+        ("geçen hafta cuma", None),
+    ],
+)
+def test_week_without_ya_means_next_week(text, expected):
+    assert resolve_deadline(text, THURSDAY) == expected
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["1.5 saat içinde", "1.5 saat önce", "2.5 saat", "2.5 saatlik", "3/4'ünü", "1/2'si", "2/3'ünde", "1.5 hafta", "2.5 milyon", "1.5 yıl", "4.5 km"],
+)
+def test_quantities_are_not_dates(text):
+    assert resolve_deadline(text, THURSDAY) is None
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "15.12 saat 14.00",
+        "15.12 saat beşte",
+        "15.12 saat on ikide",
+        "15.12.2026 saat beşte",
+        "15.12.2026 yılı",
+        "15.12 hafta sonu",
+        "15.12 yıl sonu",
+        "15.12 yılbaşı",
+        "15/12'de",
+        "15.12'ye kadar",
+        "15.12 haftasında",
+        "15.12 ayın son işi",
+        "15/12 katılım",
+    ],
+)
+def test_dates_next_to_unit_like_words(text):
+    assert resolve_deadline(text, THURSDAY) == date(2026, 12, 15)
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == date(2026, 12, 15)
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("bu akşam", date(2026, 12, 3)),
+        ("bu gece", date(2026, 12, 3)),
+        ("akşama kadar", date(2026, 12, 3)),
+        ("akşama", date(2026, 12, 3)),
+        ("en geç akşama kadar", date(2026, 12, 3)),
+        ("yarın akşama kadar", date(2026, 12, 4)),
+        ("cuma akşama kadar", date(2026, 12, 4)),
+        ("hafta cuma akşama kadar", date(2026, 12, 11)),
+        ("haftaya", date(2026, 12, 10)),
+        ("haftaya kadar", date(2026, 12, 10)),
+        ("haftaya sonu", None),
+        ("2 hafta sonra", date(2026, 12, 17)),
+        ("iki hafta içinde", date(2026, 12, 17)),
+        ("bir haftaya kadar", date(2026, 12, 10)),
+        ("1.5 hafta sonra", None),
+    ],
+)
+def test_time_of_day_and_week_offsets(text, expected):
+    assert resolve_deadline(text, THURSDAY) == expected
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == expected

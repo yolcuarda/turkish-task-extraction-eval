@@ -7,10 +7,10 @@ from planner.config import settings
 from planner.dates import resolve_tasks
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
-from planner.llm import LLMError, LLMOutputError
+from planner.llm import LLMError, LLMOutputError, LLMTooLongError
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
-from planner.ui_rows import rows_to_tasks, tasks_to_rows
+from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks, tasks_to_rows
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn sürebilir"
 
@@ -22,7 +22,7 @@ def start_ollama() -> bool:
 
 def show_llm_error(exc: LLMError) -> None:
     st.error(f"Model hatası: {exc}")
-    if isinstance(exc, LLMOutputError):
+    if isinstance(exc, LLMOutputError) and not isinstance(exc, LLMTooLongError):
         with st.expander("Modelin ham çıktısı"):
             st.code(exc.raw)
 
@@ -88,11 +88,22 @@ def main() -> None:
     )
     rows = edited.to_dict("records") if hasattr(edited, "to_dict") else list(edited)
 
+    rows, assigned = assign_ids(rows)
+    if assigned:
+        st.session_state["rows"] = rows
+        st.session_state["editor_version"] += 1
+        st.rerun()
+
     try:
         tasks = rows_to_tasks(rows)
     except ValueError as exc:
         st.error(f"Tablo geçersiz: {exc}")
         return
+
+    missing = missing_refs(tasks)
+    if missing:
+        edges = ", ".join(f"{a}. iş → {b}" for a, b in missing)
+        st.warning(f"Tabloda olmayan işe bağımlılık yok sayıldı: {edges}")
 
     ranking = rank_tasks(resolve_tasks(tasks, today), today, settings.scoring)
     if ranking.dropped_edges:

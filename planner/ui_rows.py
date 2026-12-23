@@ -31,23 +31,35 @@ def to_int(value) -> int | None:
         return None
 
 
-def rows_to_tasks(rows: list[dict]) -> list[Task]:
-    kept = [r for r in rows if not blank(r.get("title"))]
+def assign_ids(rows: list[dict]) -> tuple[list[dict], bool]:
+    taken = [to_int(r.get("id")) or 0 for r in rows]
+    referenced = [d for r in rows for d in parse_ids(r.get("depends_on"))]
+    next_id = max(taken + referenced, default=0) + 1
     used: set[int] = set()
-    ids: list[int | None] = []
-    for r in kept:
-        i = to_int(r.get("id"))
-        if i is None or i < 1 or i in used:
-            ids.append(None)
-        else:
-            used.add(i)
-            ids.append(i)
-    next_id = max(used, default=0) + 1
-    tasks = []
-    for r, i in zip(kept, ids):
-        if i is None:
+    out = []
+    changed = False
+    for r, i in zip(rows, taken):
+        if (i < 1 or i in used) and not blank(r.get("title")):
+            r = {**r, "id": next_id}
             i = next_id
             next_id += 1
+            changed = True
+        used.add(i)
+        out.append(r)
+    return out, changed
+
+
+def missing_refs(tasks: list[Task]) -> list[tuple[int, int]]:
+    ids = {t.id for t in tasks}
+    return [(t.id, d) for t in tasks for d in t.depends_on if d not in ids]
+
+
+def rows_to_tasks(rows: list[dict]) -> list[Task]:
+    tasks = []
+    for r in assign_ids(rows)[0]:
+        if blank(r.get("title")):
+            continue
+        i = int(r["id"])
         importance = to_int(r.get("importance"))
         effort = r.get("effort")
         deadline = r.get("deadline_text")
