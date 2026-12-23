@@ -27,6 +27,18 @@ def show_llm_error(exc: LLMError) -> None:
             st.code(exc.raw)
 
 
+def call_model(fn, *args):
+    try:
+        with st.spinner(MODEL_SPINNER):
+            ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+            return fn(*args)
+    except OllamaUnavailable as exc:
+        st.error(str(exc))
+    except LLMError as exc:
+        show_llm_error(exc)
+    return None
+
+
 def task_key(task) -> str:
     payload = task.model_dump_json(
         include={"id", "title", "deadline_text", "importance", "effort", "depends_on", "source_text", "deadline"}
@@ -59,13 +71,10 @@ def main() -> None:
         if not dump.strip():
             st.warning("Önce aklındakileri yaz.")
         else:
-            try:
-                with st.spinner(MODEL_SPINNER):
-                    extraction = extract_tasks(dump)
+            extraction = call_model(extract_tasks, dump)
+            if extraction is not None:
                 st.session_state["rows"] = tasks_to_rows(extraction.tasks)
                 st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
-            except LLMError as exc:
-                show_llm_error(exc)
 
     if "rows" not in st.session_state:
         return
@@ -88,8 +97,8 @@ def main() -> None:
     )
     rows = edited.to_dict("records") if hasattr(edited, "to_dict") else list(edited)
 
-    rows, assigned = assign_ids(rows)
-    if assigned:
+    rows, unnumbered = assign_ids(rows)
+    if unnumbered and st.button("Yeni işlere numara ver", help="Başka bir işi yeni işe bağlamak için numarası gerekir."):
         st.session_state["rows"] = rows
         st.session_state["editor_version"] += 1
         st.rerun()
@@ -102,7 +111,7 @@ def main() -> None:
 
     missing = missing_refs(tasks)
     if missing:
-        edges = ", ".join(f"{a}. iş → {b}" for a, b in missing)
+        edges = ", ".join(f"{title} → {d}" for title, d in missing)
         st.warning(f"Tabloda olmayan işe bağımlılık yok sayıldı: {edges}")
 
     ranking = rank_tasks(resolve_tasks(tasks, today), today, settings.scoring)
@@ -120,11 +129,9 @@ def main() -> None:
             st.caption(f"Son tarih: {shown}{mark} · {t.reason}")
             key = task_key(t)
             if st.button("Rehber", key=f"guide_{key}") and key not in guides:
-                try:
-                    with st.spinner(MODEL_SPINNER):
-                        guides[key] = generate_guide(t, today)
-                except LLMError as exc:
-                    show_llm_error(exc)
+                guide = call_model(generate_guide, t, today)
+                if guide is not None:
+                    guides[key] = guide
             if key in guides:
                 show_guide(guides[key])
 

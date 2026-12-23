@@ -66,10 +66,10 @@ def test_duplicate_id_reassigned():
 
 
 def test_deleted_dependency_target_is_not_reused():
-    rows = [row(id=1, depends_on="3"), row(id=2, title="b"), row(id=None, title="yeni")]
+    rows = [row(id=1, title="a", depends_on="3"), row(id=2, title="b"), row(id=None, title="yeni")]
     tasks = rows_to_tasks(rows)
     assert [t.id for t in tasks] == [1, 2, 4]
-    assert missing_refs(tasks) == [(1, 3)]
+    assert missing_refs(tasks) == [("a", 3)]
 
 
 def test_assign_ids_persists_once_and_skips_untitled_rows():

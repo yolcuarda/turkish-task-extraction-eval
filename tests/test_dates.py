@@ -196,7 +196,9 @@ def test_week_without_ya_means_next_week(text, expected):
 
 @pytest.mark.parametrize(
     "text",
-    ["1.5 saat içinde", "1.5 saat önce", "2.5 saat", "2.5 saatlik", "3/4'ünü", "1/2'si", "2/3'ünde", "1.5 hafta", "2.5 milyon", "1.5 yıl", "4.5 km"],
+    ["1.5 saat içinde", "1.5 saat önce", "2.5 saat", "2.5 saatlik", "3/4'ünü", "1/2'si", "2/3'ünde", "1.5 hafta", "2.5 milyon", "1.5 yıl", "4.5 km",
+     "1.5-2 saat", "2.5-3 gün", "1.5 sayfa", "24/7", "3/4'ü", "1/10'u", "1.5 ya da 2 saat", "2.5 ya da 3 gün", "1.10 lira", "10.12 kg", "10.12 saat",
+     "15.12 hafta sonra", "24/7 açık"],
 )
 def test_quantities_are_not_dates(text):
     assert resolve_deadline(text, THURSDAY) is None
@@ -249,3 +251,43 @@ def test_dates_next_to_unit_like_words(text):
 def test_time_of_day_and_week_offsets(text, expected):
     assert resolve_deadline(text, THURSDAY) == expected
     assert resolve_deadline(text.translate(ASCII), THURSDAY) == expected
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("geçen 2 hafta içinde", None),
+        ("geçen 3 gün içinde", None),
+        ("geçen haftanın cuması", None),
+        ("geçtiğimiz hafta cuma", None),
+        ("öbür hafta cuma", None),
+        ("gelecek haftanın cuması", date(2026, 12, 11)),
+        ("önümüzdeki haftaki salı", date(2026, 12, 8)),
+        ("1 hafta sonra cuma", date(2026, 12, 11)),
+        ("2 hafta sonra cuma", date(2026, 12, 18)),
+        ("iki hafta sonraki salı günü", date(2026, 12, 15)),
+        ("2 hafta sonra", date(2026, 12, 17)),
+    ],
+)
+def test_other_weeks(text, expected):
+    assert resolve_deadline(text, THURSDAY) == expected
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["5.1", "5/1", "5.1.", "5.1'e kadar", "5.1 e kadar", "5/1'de", "5.1 günü", "5.1 akşamı", "5.1 saat 14.00", "5.1 saat beşte",
+     "5.1 salı", "5.1.2027", "5.1.27 sabahı", "en geç 5.1", "5.1 itibarıyla", "5.1 öncesi", "5.1 son gün", "5.1 son teslim"],
+)
+def test_one_digit_month_is_a_date_in_date_context(text):
+    assert resolve_deadline(text, THURSDAY) == date(2027, 1, 5)
+    assert resolve_deadline(text.translate(ASCII), THURSDAY) == date(2027, 1, 5)
+
+
+@pytest.mark.parametrize("text", ["24/7'ye kadar", "24/7 saat 14.00", "24.7", "24/7/2027"])
+def test_24_7_is_a_date_when_context_says_so(text):
+    assert resolve_deadline(text, THURSDAY) == date(2027, 7, 24)
+
+
+def test_new_year_phrase_with_one_digit_month():
+    assert resolve_deadline("1.1 yılbaşı", THURSDAY) == date(2027, 1, 1)

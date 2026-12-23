@@ -49,9 +49,9 @@ def assign_ids(rows: list[dict]) -> tuple[list[dict], bool]:
     return out, changed
 
 
-def missing_refs(tasks: list[Task]) -> list[tuple[int, int]]:
+def missing_refs(tasks: list[Task]) -> list[tuple[str, int]]:
     ids = {t.id for t in tasks}
-    return [(t.id, d) for t in tasks for d in t.depends_on if d not in ids]
+    return [(t.title, d) for t in tasks for d in t.depends_on if d not in ids]
 
 
 def rows_to_tasks(rows: list[dict]) -> list[Task]:
