@@ -63,3 +63,13 @@ class JudgeRecord(BaseModel):
     task_id: int
     model: str
     score: GuideScore
+
+
+class MemoryQuery(BaseModel):
+    id: int = Field(ge=1)
+    split: Literal["dev", "test"]
+    title: str = Field(min_length=1)
+    source_text: str
+    deadline: date | None
+    effort: Effort
+    relevant: list[int]

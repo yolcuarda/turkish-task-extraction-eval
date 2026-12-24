@@ -172,3 +172,13 @@ Bu örnekte kullanılan kurallar:
 3. İşaretsiz mantıksal bağımlılık etiketlenmez (prompt ile tutarlı).
 4. extract_v1 few-shot 1'de "Dişçiye telefon aç" işaretsiz olduğu hâlde önem 1; bu kurallarla 2. Few-shot düzeltmesi v2'ye.
 5. Kendall tau kendi implementasyonu; scipy yalnızca testte oracle olarak kullanılır (sentence-transformers ile transitif kurulu).
+
+## 11. Hafıza seti (M4, taslak: etiketler Arda onayı bekliyor)
+
+- `eval/memory/records.jsonl`: 60 sentetik kayıt (`MemoryRecord`): tamamlanan iş, nasıl başlandığı, `helpful` (👍/👎). Kişisel veri yok.
+- `eval/memory/queries.jsonl`: 60 yeni iş (`MemoryQuery`); 45'i golden işlerden, 15'i yeni yazıldı. `relevant`: doğru kayıtların id'leri.
+- Doğru kayıt kuralı: eski işe nasıl başlandığını bilmek yeni işe başlamaya yardım ediyorsa kayıt doğrudur. Aynı kelimenin geçmesi yetmez. `helpful` etiketi etkilemez.
+- 12 sorgunun doğru kaydı yok. Recall'a girmezler; aramanın ilgisiz kayıt getirmesini ölçerler.
+- Bölme: 20 dev (16 cevaplı, 4 cevapsız), 40 test (32 cevaplı, 8 cevapsız). Aynı kaydı paylaşan sorgular aynı tarafta. Doğru kayıtlarının başlığıyla ortak kelimesi olmayan sorgular iki tarafa eşit oranda dağıtıldı. Seed 5: bu koşulları sağlayan ilk seed.
+- Etiketler ve bölme, hiçbir arama çalıştırılmadan yazıldı. Ayarlar dev'de seçilir, test bir kez ölçülür.
+- `guide_v2` örnekleri bu kayıtlardan ve sorgulardan seçilmez.

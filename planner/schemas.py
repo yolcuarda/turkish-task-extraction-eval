@@ -66,3 +66,10 @@ class Guide(BaseModel):
     first_step: str = Field(min_length=1)
     steps: list[str] = Field(min_length=3, max_length=7)
     missing_info: list[str] = []
+
+
+class MemoryRecord(BaseModel):
+    id: int = Field(ge=1)
+    title: str = Field(min_length=1)
+    how_started: str = Field(min_length=1)
+    helpful: bool
