@@ -1,13 +1,13 @@
-{"id": 1, "split": "test", "title": "Yazılım mühendisliği vizesine çalış", "source_text": "Cuma günü yazılım mühendisliği vizesi, UML diyagramları için ders notları gerekli.", "deadline": "2026-12-18", "effort": "M", "relevant": [1, 2, 3, 4]}
-{"id": 2, "split": "test", "title": "Ehliyetin teorik kısmına hazırlan", "source_text": "Ehliyetin teorik kısmı ayın 20'sinde, hazırlanmam lazım.", "deadline": "2027-01-20", "effort": "M", "relevant": [1, 2, 3, 4]}
+{"id": 1, "split": "dev", "title": "Yazılım mühendisliği vizesine çalış", "source_text": "Cuma günü yazılım mühendisliği vizesi, UML diyagramları için ders notları gerekli.", "deadline": "2026-12-18", "effort": "M", "relevant": [1, 2, 3, 4]}
+{"id": 2, "split": "dev", "title": "Ehliyetin teorik kısmına hazırlan", "source_text": "Ehliyetin teorik kısmı ayın 20'sinde, hazırlanmam lazım.", "deadline": "2027-01-20", "effort": "M", "relevant": [1, 2, 3, 4]}
 {"id": 3, "split": "test", "title": "Teknik mülakata gir", "source_text": "Haftaya çarşamba teknik mülakat var,", "deadline": "2026-12-30", "effort": "M", "relevant": [5, 6]}
 {"id": 4, "split": "test", "title": "Burs komisyonunun karşısına çıkmadan prova yap", "source_text": "Burs komisyonunun karşısına çıkacağım, öncesinde prova yapayım.", "deadline": null, "effort": "S", "relevant": [5, 6]}
-{"id": 5, "split": "dev", "title": "Kitap özetini yaz", "source_text": "3 Kasım'da bitmesi gereken kitap özetini hâlâ yazmadım, yaz.", "deadline": "2026-11-03", "effort": "M", "relevant": [7, 8, 9]}
-{"id": 6, "split": "dev", "title": "Bitirme tezinin giriş bölümüne başla", "source_text": "Bitirme tezinin giriş bölümüne artık başlamam gerek.", "deadline": null, "effort": "L", "relevant": [7, 8, 9]}
-{"id": 7, "split": "test", "title": "Veritabanı ödevini bitirip hocaya gönder", "source_text": "Cumartesi'ye kadar veritabanı ödevini bitirip hocaya gönder, ödev için ER diyagram notları gerekli.", "deadline": "2026-11-28", "effort": "M", "relevant": [10, 11, 12]}
-{"id": 8, "split": "test", "title": "Uygulamaya karanlık mod ekle", "source_text": "Uygulamaya karanlık mod ekleyeceğim, hafta sonu bakarım.", "deadline": null, "effort": "M", "relevant": [10, 11, 12]}
-{"id": 9, "split": "dev", "title": "Seminer konuşması için slaytları yap", "source_text": "Seminer konuşması 15 Ocak'ta, slaytlar daha yok.", "deadline": "2027-01-15", "effort": "M", "relevant": [13]}
-{"id": 10, "split": "test", "title": "Pasaport yenileme başvurusunu yap", "source_text": "Pasaport yenileme başvurusunu 12.01.2027 tarihine kadar yap.", "deadline": "2027-01-12", "effort": "M", "relevant": [14, 16, 18]}
+{"id": 5, "split": "dev", "title": "Kitap özetini yaz", "source_text": "3 Kasım'da bitmesi gereken kitap özetini hâlâ yazmadım, yaz.", "deadline": "2026-11-03", "effort": "M", "relevant": [7, 9]}
+{"id": 6, "split": "dev", "title": "Bitirme tezinin giriş bölümüne başla", "source_text": "Bitirme tezinin giriş bölümüne artık başlamam gerek.", "deadline": null, "effort": "L", "relevant": [7, 9]}
+{"id": 7, "split": "dev", "title": "Veritabanı ödevini bitirip hocaya gönder", "source_text": "Cumartesi'ye kadar veritabanı ödevini bitirip hocaya gönder, ödev için ER diyagram notları gerekli.", "deadline": "2026-11-28", "effort": "M", "relevant": [10, 11, 12]}
+{"id": 8, "split": "dev", "title": "Uygulamaya karanlık mod ekle", "source_text": "Uygulamaya karanlık mod ekleyeceğim, hafta sonu bakarım.", "deadline": null, "effort": "M", "relevant": [10, 11, 12]}
+{"id": 9, "split": "test", "title": "Seminer konuşması için slaytları yap", "source_text": "Seminer konuşması 15 Ocak'ta, slaytlar daha yok.", "deadline": "2027-01-15", "effort": "M", "relevant": [13]}
+{"id": 10, "split": "test", "title": "Pasaport yenileme başvurusunu yap", "source_text": "Pasaport yenileme başvurusunu 12.01.2027 tarihine kadar yap.", "deadline": "2027-01-12", "effort": "M", "relevant": [14, 16, 18, 53]}
 {"id": 11, "split": "test", "title": "Öğrenci kimliğini yenile", "source_text": "haftaya sali ogrenci kimligini yenile.", "deadline": "2026-12-22", "effort": "S", "relevant": [14, 16]}
 {"id": 12, "split": "test", "title": "Vize başvurusu için evrakları tamamla", "source_text": "Konsolosluk vize başvurusu için evrakları tamamlamam lazım.", "deadline": null, "effort": "M", "relevant": [14, 16, 18, 19]}
 {"id": 13, "split": "test", "title": "Burs formunu ver", "source_text": "10 aralik ta bitmesi gereken burs formunu hala vermedim acil ver.", "deadline": "2026-12-10", "effort": "S", "relevant": [17, 18, 19]}
@@ -15,43 +15,43 @@
 {"id": 15, "split": "test", "title": "Tesisatçıyı ara", "source_text": "Mutfak musluğu damlatıyor, tesisatçıyı ara bir ara.", "deadline": null, "effort": "S", "relevant": [20, 22]}
 {"id": 16, "split": "test", "title": "İnternet sağlayıcısını ara", "source_text": "Ayrıca internet sağlayıcısını arayıp hız sorununu sor.", "deadline": null, "effort": "S", "relevant": [20, 21]}
 {"id": 17, "split": "test", "title": "Su faturasındaki yanlışlığı belediyeye bildir", "source_text": "Su faturası yanlış gelmiş, belediyeye bildirmem lazım.", "deadline": null, "effort": "S", "relevant": [20, 21]}
-{"id": 18, "split": "test", "title": "Blenderi servise götür", "source_text": "Üç gün sonra blenderi servise götür.", "deadline": "2026-12-21", "effort": "S", "relevant": [23, 24, 25]}
-{"id": 19, "split": "test", "title": "Kulaklığı tamir ettir", "source_text": "bi ara kulaklik tamir ettir", "deadline": null, "effort": "S", "relevant": [23, 24, 25]}
-{"id": 20, "split": "test", "title": "Paltoyu kuru temizlemeden al", "source_text": "Paltoyu kuru temizlemeden al.", "deadline": null, "effort": "S", "relevant": [26]}
-{"id": 21, "split": "dev", "title": "Matkabı komşuya geri ver", "source_text": "Cumartesi'ye kadar komşuya ödünç aldığım matkabı geri ver.", "deadline": "2026-12-12", "effort": "S", "relevant": [28, 29]}
-{"id": 22, "split": "dev", "title": "Ofis anahtarını teslim et", "source_text": "Haftaya salı ofis anahtarını teslim et.", "deadline": "2027-01-05", "effort": "S", "relevant": [28, 29]}
-{"id": 23, "split": "dev", "title": "Eski ev arkadaşının eşyalarını geri yolla", "source_text": "Eski ev arkadaşımın eşyaları hâlâ bende, geri yollayayım artık.", "deadline": null, "effort": "S", "relevant": [28, 29]}
-{"id": 24, "split": "dev", "title": "Mutfağı derin temizle", "source_text": "5 gün sonra komşular gelecek, mutfağı derin temizlemek şart.", "deadline": "2027-01-03", "effort": "M", "relevant": [30, 31, 32]}
-{"id": 25, "split": "dev", "title": "Misafir gelmeden salonu adam et", "source_text": "Akşam misafir var, gelmeden salonu adam etmem lazım.", "deadline": null, "effort": "S", "relevant": [30, 31, 32]}
+{"id": 18, "split": "test", "title": "Blenderi servise götür", "source_text": "Üç gün sonra blenderi servise götür.", "deadline": "2026-12-21", "effort": "S", "relevant": [20, 23, 24, 25]}
+{"id": 19, "split": "test", "title": "Kulaklığı tamir ettir", "source_text": "bi ara kulaklik tamir ettir", "deadline": null, "effort": "S", "relevant": [20, 23, 24, 25]}
+{"id": 20, "split": "dev", "title": "Paltoyu kuru temizlemeden al", "source_text": "Paltoyu kuru temizlemeden al.", "deadline": null, "effort": "S", "relevant": [26]}
+{"id": 21, "split": "test", "title": "Matkabı komşuya geri ver", "source_text": "Cumartesi'ye kadar komşuya ödünç aldığım matkabı geri ver.", "deadline": "2026-12-12", "effort": "S", "relevant": [24, 28, 29]}
+{"id": 22, "split": "test", "title": "Ofis anahtarını teslim et", "source_text": "Haftaya salı ofis anahtarını teslim et.", "deadline": "2027-01-05", "effort": "S", "relevant": [24, 28, 29]}
+{"id": 23, "split": "test", "title": "Eski ev arkadaşının eşyalarını geri yolla", "source_text": "Eski ev arkadaşımın eşyaları hâlâ bende, geri yollayayım artık.", "deadline": null, "effort": "S", "relevant": [24, 28, 29]}
+{"id": 24, "split": "test", "title": "Mutfağı derin temizle", "source_text": "5 gün sonra komşular gelecek, mutfağı derin temizlemek şart.", "deadline": "2027-01-03", "effort": "M", "relevant": [30, 31, 32]}
+{"id": 25, "split": "test", "title": "Misafir gelmeden salonu adam et", "source_text": "Akşam misafir var, gelmeden salonu adam etmem lazım.", "deadline": null, "effort": "S", "relevant": [30, 31, 32]}
 {"id": 26, "split": "test", "title": "Çekmeceleri düzenle", "source_text": "Boşta kalırsam çekmeceleri düzenle.", "deadline": null, "effort": "S", "relevant": [33, 35]}
 {"id": 27, "split": "test", "title": "Masaüstündeki gereksiz dosyaları sil", "source_text": "Ayrıca masaüstündeki gereksiz dosyaları sil.", "deadline": null, "effort": "S", "relevant": [33, 34]}
-{"id": 28, "split": "dev", "title": "Eski telefonu sat", "source_text": "Ay sonuna kadar eski telefonu sıfırlayıp sat.", "deadline": null, "effort": "M", "relevant": [36, 37]}
-{"id": 29, "split": "dev", "title": "Eski çantaları ilana ver", "source_text": "Ay sonuna kadar eski çantaları ilana ver.", "deadline": null, "effort": "M", "relevant": [36, 37]}
-{"id": 30, "split": "dev", "title": "Spor ayakkabı al", "source_text": "ay sonuna kadar spor ayakkabi al.", "deadline": null, "effort": "S", "relevant": [38, 40]}
+{"id": 28, "split": "test", "title": "Eski telefonu sat", "source_text": "Ay sonuna kadar eski telefonu sıfırlayıp sat.", "deadline": null, "effort": "M", "relevant": [23, 36, 37]}
+{"id": 29, "split": "test", "title": "Eski çantaları ilana ver", "source_text": "Ay sonuna kadar eski çantaları ilana ver.", "deadline": null, "effort": "M", "relevant": [36, 37]}
+{"id": 30, "split": "dev", "title": "Spor ayakkabı al", "source_text": "ay sonuna kadar spor ayakkabi al.", "deadline": null, "effort": "S", "relevant": [38, 39, 40]}
 {"id": 31, "split": "dev", "title": "Eve robot süpürge bak", "source_text": "Eve robot süpürge bakacağım, acelesi yok.", "deadline": null, "effort": "S", "relevant": [38, 39, 40]}
 {"id": 32, "split": "test", "title": "Yılbaşı sofrası için alışveriş yap", "source_text": "Cumaya kadar yılbaşı sofrası için alışveriş yap: hindi, mandalina, kuruyemiş.", "deadline": "2027-01-01", "effort": "M", "relevant": [41, 42]}
 {"id": 33, "split": "test", "title": "Lise tayfasını bir akşam toparla", "source_text": "Lise tayfasını bir akşam toparlasam iyi olur.", "deadline": null, "effort": "S", "relevant": [43, 44]}
-{"id": 34, "split": "test", "title": "Yemek için masa ayırt", "source_text": "Perşembe akşamı arkadaşlarla yemek var, masa ayırtmadan önce", "deadline": "2026-12-24", "effort": "S", "relevant": [44]}
-{"id": 35, "split": "test", "title": "Tren bileti al", "source_text": "gelecek hafta cuma tren bileti al", "deadline": "2026-12-04", "effort": "S", "relevant": [45]}
-{"id": 36, "split": "test", "title": "Kamp çantasını topla", "source_text": "Pazartesi günü akşam kamp çantasını topla,", "deadline": "2026-12-28", "effort": "M", "relevant": [46]}
+{"id": 34, "split": "test", "title": "Yemek için masa ayırt", "source_text": "Perşembe akşamı arkadaşlarla yemek var, masa ayırtmadan önce", "deadline": "2026-12-24", "effort": "S", "relevant": [43, 44]}
+{"id": 35, "split": "dev", "title": "Tren bileti al", "source_text": "gelecek hafta cuma tren bileti al", "deadline": "2026-12-04", "effort": "S", "relevant": [45]}
+{"id": 36, "split": "dev", "title": "Kamp çantasını topla", "source_text": "Pazartesi günü akşam kamp çantasını topla,", "deadline": "2026-12-28", "effort": "M", "relevant": [46]}
 {"id": 37, "split": "dev", "title": "Ablanın taşınmasına yardım et", "source_text": "Yarından sonra ablamın taşınmasına yardım edeceğim,", "deadline": "2026-12-09", "effort": "L", "relevant": [47]}
 {"id": 38, "split": "test", "title": "Romanı bitir", "source_text": "cumartesi'ye kadar bi kitap bitir roman ya.", "deadline": "2026-12-12", "effort": "M", "relevant": [48]}
 {"id": 39, "split": "test", "title": "Danışmanın yolladığı makaleleri bitir", "source_text": "Danışmanın yolladığı makaleler duruyor, bitirmem lazım.", "deadline": null, "effort": "L", "relevant": [48]}
 {"id": 40, "split": "test", "title": "Doğalgaz borcunu kapat", "source_text": "Doğalgaz borcunu 5 Ocak'a kadar kapat.", "deadline": "2027-01-05", "effort": "S", "relevant": [49]}
-{"id": 41, "split": "test", "title": "Bahçıvana ödeme yap", "source_text": "Pazartesi bahçıvana ödemeyi yap.", "deadline": "2026-12-21", "effort": "S", "relevant": [50]}
+{"id": 41, "split": "dev", "title": "Bahçıvana ödeme yap", "source_text": "Pazartesi bahçıvana ödemeyi yap.", "deadline": "2026-12-21", "effort": "S", "relevant": [50]}
 {"id": 42, "split": "test", "title": "Hocaya not tablosunu sor", "source_text": "Gönderdikten sonra not tablosunu sor.", "deadline": null, "effort": "S", "relevant": [51, 52]}
-{"id": 43, "split": "test", "title": "Bölüm sekreterliğine muafiyet durumunu sor", "source_text": "Muafiyet işi ne oldu, bölüm sekreterliğine sorayım.", "deadline": null, "effort": "S", "relevant": [51, 52]}
-{"id": 44, "split": "test", "title": "Lastik değişimi için randevu al", "source_text": "Salı gününe kadar lastik değişimi için randevu al.", "deadline": "2026-12-15", "effort": "S", "relevant": [53, 55]}
-{"id": 45, "split": "test", "title": "Araç muayenesini yaptır", "source_text": "Araç muayenesini 15.12 ye kadar yaptır.", "deadline": "2026-12-15", "effort": "M", "relevant": [53, 55]}
+{"id": 43, "split": "test", "title": "Bölüm sekreterliğine muafiyet durumunu sor", "source_text": "Muafiyet işi ne oldu, bölüm sekreterliğine sorayım.", "deadline": null, "effort": "S", "relevant": [21, 51, 52]}
+{"id": 44, "split": "test", "title": "Lastik değişimi için randevu al", "source_text": "Salı gününe kadar lastik değişimi için randevu al.", "deadline": "2026-12-15", "effort": "S", "relevant": [14, 53, 55]}
+{"id": 45, "split": "test", "title": "Araç muayenesini yaptır", "source_text": "Araç muayenesini 15.12 ye kadar yaptır.", "deadline": "2026-12-15", "effort": "M", "relevant": [14, 53, 55]}
 {"id": 46, "split": "dev", "title": "Doktor randevusuna git", "source_text": "yarin sabah 9 da dr randevusu var", "deadline": "2026-12-15", "effort": "M", "relevant": [54]}
 {"id": 47, "split": "dev", "title": "Sınav takvimini çıkar", "source_text": "3 Ocak'a kadar sınav takvimini çıkar.", "deadline": "2027-01-03", "effort": "S", "relevant": [56]}
 {"id": 48, "split": "dev", "title": "Çamaşır askısını monte et", "source_text": "Hafta sonu çamaşır askısını monte et.", "deadline": null, "effort": "M", "relevant": [57]}
 {"id": 49, "split": "test", "title": "Balkondaki çiçekleri sula", "source_text": "Bir ara balkondaki çiçekleri sula.", "deadline": null, "effort": "S", "relevant": []}
 {"id": 50, "split": "dev", "title": "Yılbaşı kartlarını yaz", "source_text": "Yarından sonra yılbaşı kartlarını yaz.", "deadline": "2026-12-18", "effort": "S", "relevant": []}
-{"id": 51, "split": "dev", "title": "Kuaföre git", "source_text": "Bugün saat 5'te kuaföre git.", "deadline": "2026-12-21", "effort": "M", "relevant": []}
+{"id": 51, "split": "test", "title": "Kuaföre git", "source_text": "Bugün saat 5'te kuaföre git.", "deadline": "2026-12-21", "effort": "M", "relevant": []}
 {"id": 52, "split": "test", "title": "Akvaryumun suyunu değiştir", "source_text": "Pazartesiye akvaryumun suyunu değiştir.", "deadline": "2026-12-14", "effort": "S", "relevant": []}
-{"id": 53, "split": "test", "title": "Ütü yap", "source_text": "sonra utu yap.", "deadline": "2026-12-19", "effort": "S", "relevant": []}
-{"id": 54, "split": "test", "title": "Öğle yemeğini hazırla", "source_text": "pazar ogle yemegine misafir geliyor corba yap salata da hazirla.", "deadline": "2026-12-20", "effort": "M", "relevant": []}
+{"id": 53, "split": "dev", "title": "Ütü yap", "source_text": "sonra utu yap.", "deadline": "2026-12-19", "effort": "S", "relevant": []}
+{"id": 54, "split": "test", "title": "Öğle yemeğini hazırla", "source_text": "pazar ogle yemegine misafir geliyor corba yap salata da hazirla.", "deadline": "2026-12-20", "effort": "M", "relevant": [42]}
 {"id": 55, "split": "dev", "title": "Hesap makinesinin pilini değiştir", "source_text": "Haftaya perşembe sınav haftası başlıyor, hesap makinesinin pilini değiştir.", "deadline": "2027-01-14", "effort": "S", "relevant": []}
 {"id": 56, "split": "test", "title": "Vesikalık fotoğraf çektir", "source_text": "Haftaya persembe vesikalık fotoğraf çektir.", "deadline": "2026-12-17", "effort": "S", "relevant": []}
 {"id": 57, "split": "test", "title": "Araç lastik basıncını kontrol ettir", "source_text": "Ay sonuna kadar araç lastik basıncını kontrol ettir.", "deadline": null, "effort": "S", "relevant": []}

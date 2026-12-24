@@ -32,8 +32,8 @@ def test_split_sizes():
     assert Counter((q.split, bool(q.relevant)) for q in QUERIES) == {
         ("dev", True): 16,
         ("dev", False): 4,
-        ("test", True): 32,
-        ("test", False): 8,
+        ("test", True): 33,
+        ("test", False): 7,
     }
 
 
