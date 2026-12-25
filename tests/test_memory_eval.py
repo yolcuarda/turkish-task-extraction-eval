@@ -1,0 +1,52 @@
+import pytest
+
+from eval.run_memory_eval import evaluate, hit_at_k, recall_at_k, word_search
+from eval.schema import MemoryQuery
+from planner.schemas import MemoryRecord
+
+
+def record(id, title):
+    return MemoryRecord(id=id, title=title, how_started="x", helpful=True)
+
+
+def query(id, title, relevant):
+    return MemoryQuery(id=id, split="dev", title=title, source_text=title, deadline=None, effort="S", relevant=relevant)
+
+
+RECORDS = [
+    record(38, "Yeni kulaklık al"),
+    record(39, "Ofis sandalyesi sipariş et"),
+    record(40, "Anneme hediye al"),
+    record(45, "Memlekete uçak bileti al"),
+]
+
+
+@pytest.mark.parametrize(("k", "expected"), [(1, 1 / 3), (3, 2 / 3), (5, 2 / 3)])
+def test_recall_divides_by_number_of_relevant_records(k, expected):
+    assert recall_at_k([38, 45, 40], [38, 39, 40], k) == pytest.approx(expected)
+
+
+def test_recall_is_one_when_all_relevant_found_below_k():
+    assert recall_at_k([7, 26], [26], 5) == 1
+
+
+@pytest.mark.parametrize(("k", "expected"), [(1, 0), (2, 1)])
+def test_hit_needs_one_relevant_record_in_first_k(k, expected):
+    assert hit_at_k([45, 40], [38, 39, 40], k) == expected
+
+
+def test_word_search_returns_only_records_sharing_a_word():
+    found = word_search(RECORDS)("Spor ayakkabı al")
+    assert set(found) == {38, 40, 45}
+
+
+def test_word_search_puts_larger_overlap_first():
+    assert word_search(RECORDS)("Tren bileti al")[0] == 45
+
+
+def test_evaluate_averages_over_answered_queries_only():
+    answers = {"a": [1], "b": [9], "c": [1, 2]}
+    queries = [query(1, "a", [1]), query(2, "b", [1, 2]), query(3, "c", [])]
+    scores = evaluate(answers.__getitem__, queries)
+    assert scores["recall@1"] == 0.5
+    assert scores["hit@5"] == 0.5
