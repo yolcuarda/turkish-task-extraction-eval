@@ -1,18 +1,11 @@
 from collections import Counter
-from pathlib import Path
 
+from eval.run_memory_eval import read_jsonl
 from eval.schema import MemoryQuery
 from planner.schemas import MemoryRecord
 
-MEMORY = Path(__file__).resolve().parent.parent / "eval" / "memory"
-
-
-def read(name, model):
-    return [model.model_validate_json(line) for line in (MEMORY / name).read_text(encoding="utf-8").splitlines()]
-
-
-RECORDS = read("records.jsonl", MemoryRecord)
-QUERIES = read("queries.jsonl", MemoryQuery)
+RECORDS = read_jsonl("records.jsonl", MemoryRecord)
+QUERIES = read_jsonl("queries.jsonl", MemoryQuery)
 
 
 def test_ids_and_titles_are_unique():
