@@ -44,9 +44,9 @@ def test_word_search_puts_larger_overlap_first():
     assert word_search(RECORDS)("Tren bileti al")[0] == 45
 
 
-def test_evaluate_averages_over_answered_queries_only():
+def test_evaluate_scores_answered_queries_only():
     answers = {"a": [1], "b": [9], "c": [1, 2]}
     queries = [query(1, "a", [1]), query(2, "b", [1, 2]), query(3, "c", [])]
     scores = evaluate(answers.__getitem__, queries)
-    assert scores["recall@1"] == 0.5
-    assert scores["hit@5"] == 0.5
+    assert scores["recall@1"] == [1, 0]
+    assert scores["hit@5"] == [1, 0]

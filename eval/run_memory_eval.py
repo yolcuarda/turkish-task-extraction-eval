@@ -12,6 +12,7 @@ MEMORY = Path(__file__).resolve().parent / "memory"
 KS = (1, 3, 5)
 
 Search = Callable[[str], list[int]]
+Scores = dict[str, list[float]]
 
 
 def read_jsonl[T: BaseModel](name: str, model: type[T]) -> list[T]:
@@ -37,10 +38,10 @@ def word_search(records: list[MemoryRecord]) -> Search:
     return search
 
 
-def evaluate(search: Search, queries: list[MemoryQuery]) -> dict[str, float]:
+def evaluate(search: Search, queries: list[MemoryQuery]) -> Scores:
     results = [(search(q.title), q.relevant) for q in queries if q.relevant]
     return {
-        f"{name}@{k}": mean(metric(found, relevant, k) for found, relevant in results)
+        f"{name}@{k}": [metric(found, relevant, k) for found, relevant in results]
         for name, metric in (("recall", recall_at_k), ("hit", hit_at_k))
         for k in KS
     }
@@ -48,12 +49,13 @@ def evaluate(search: Search, queries: list[MemoryQuery]) -> dict[str, float]:
 
 def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
-    dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev"]
-    scores = evaluate(word_search(records), dev)
-    print(f"dev: {sum(bool(q.relevant) for q in dev)} answered queries, {len(records)} records")
-    print("| search | " + " | ".join(scores) + " |")
-    print("|---" * (len(scores) + 1) + "|")
-    print("| word overlap | " + " | ".join(f"{v:.2f}" for v in scores.values()) + " |")
+    dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]
+    rows = {"word overlap": evaluate(word_search(records), dev)}
+    print(f"dev: {len(dev)} answered queries, {len(records)} records")
+    print("| search | " + " | ".join(rows["word overlap"]) + " |")
+    print("|---" * (2 * len(KS) + 1) + "|")
+    for name, row in rows.items():
+        print(f"| {name} | " + " | ".join(f"{mean(v):.2f}" for v in row.values()) + " |")
 
 
 if __name__ == "__main__":
