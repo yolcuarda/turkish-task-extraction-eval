@@ -15,7 +15,19 @@ SEED = 0
 SHUFFLES = 1000
 
 Search = Callable[[str], list[int]]
+Text = Callable[[MemoryRecord], str]
 Scores = dict[str, list[float]]
+
+
+def title(r: MemoryRecord) -> str:
+    return r.title
+
+
+def title_and_start(r: MemoryRecord) -> str:
+    return f"{r.title}. {r.how_started}"
+
+
+TEXTS = {"title": title, "title + start": title_and_start}
 
 
 def read_jsonl[T: BaseModel](name: str, model: type[T]) -> list[T]:
@@ -30,8 +42,8 @@ def hit_at_k(found: list[int], relevant: list[int], k: int) -> float:
     return float(bool(set(found[:k]) & set(relevant)))
 
 
-def word_search(records: list[MemoryRecord]) -> Search:
-    words = {r.id: stems(r.title) for r in records}
+def word_search(records: list[MemoryRecord], text: Text = title) -> Search:
+    words = {r.id: stems(text(r)) for r in records}
 
     def search(query: str) -> list[int]:
         q = stems(query)
@@ -50,18 +62,18 @@ def evaluate(search: Search, queries: list[MemoryQuery]) -> Scores:
     }
 
 
-def evaluate_words(records: list[MemoryRecord], queries: list[MemoryQuery]) -> Scores:
+def evaluate_words(records: list[MemoryRecord], text: Text, queries: list[MemoryQuery]) -> Scores:
     rng = random.Random(SEED)
-    runs = [evaluate(word_search(rng.sample(records, len(records))), queries) for _ in range(SHUFFLES)]
+    runs = [evaluate(word_search(rng.sample(records, len(records)), text), queries) for _ in range(SHUFFLES)]
     return {m: [mean(values) for values in zip(*(run[m] for run in runs))] for m in runs[0]}
 
 
 def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
     dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]
-    rows = {"word overlap": evaluate_words(records, dev)}
+    rows = {f"word overlap, {t}": evaluate_words(records, text, dev) for t, text in TEXTS.items()}
     print(f"dev: {len(dev)} answered queries, {len(records)} records")
-    print("| search | " + " | ".join(rows["word overlap"]) + " |")
+    print("| search | " + " | ".join(rows["word overlap, title"]) + " |")
     print("|---" * (2 * len(KS) + 1) + "|")
     for name, row in rows.items():
         print(f"| {name} | " + " | ".join(f"{mean(v):.2f}" for v in row.values()) + " |")

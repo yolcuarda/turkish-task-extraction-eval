@@ -1,6 +1,6 @@
 import pytest
 
-from eval.run_memory_eval import evaluate, evaluate_words, hit_at_k, recall_at_k, word_search
+from eval.run_memory_eval import evaluate, evaluate_words, hit_at_k, recall_at_k, title, word_search
 from eval.schema import MemoryQuery
 from planner.schemas import MemoryRecord
 
@@ -54,6 +54,6 @@ def test_evaluate_scores_answered_queries_only():
 
 def test_word_ties_are_averaged_over_record_orders():
     ties = [record(1, "Süt al"), record(2, "Ekmek al")]
-    scores = evaluate_words(ties, [query(1, "Kalem al", [1])])
+    scores = evaluate_words(ties, title, [query(1, "Kalem al", [1])])
     assert scores["recall@1"][0] == pytest.approx(0.5, abs=0.05)
     assert scores["recall@3"][0] == 1
