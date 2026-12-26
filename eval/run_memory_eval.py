@@ -3,10 +3,13 @@ from collections.abc import Callable
 from pathlib import Path
 from statistics import mean
 
+import numpy as np
 from pydantic import BaseModel
 
 from eval.schema import MemoryQuery
 from planner.coverage import stems
+from planner.embed import embed as e5
+from planner.memory import Embed
 from planner.schemas import MemoryRecord
 
 MEMORY = Path(__file__).resolve().parent / "memory"
@@ -28,6 +31,7 @@ def title_and_start(r: MemoryRecord) -> str:
 
 
 TEXTS = {"title": title, "title + start": title_and_start}
+PREFIXES = {"query/passage": "passage: ", "query/query": "query: "}
 
 
 def read_jsonl[T: BaseModel](name: str, model: type[T]) -> list[T]:
@@ -53,6 +57,16 @@ def word_search(records: list[MemoryRecord], text: Text = title) -> Search:
     return search
 
 
+def e5_search(records: list[MemoryRecord], text: Text, record_prefix: str, embed: Embed = e5) -> Search:
+    vectors = embed([text(r) for r in records], record_prefix)
+
+    def search(query: str) -> list[int]:
+        scores = vectors @ embed([query], "query: ")[0]
+        return [records[i].id for i in np.argsort(-scores, kind="stable")]
+
+    return search
+
+
 def evaluate(search: Search, queries: list[MemoryQuery]) -> Scores:
     results = [(search(q.title), q.relevant) for q in queries if q.relevant]
     return {
@@ -72,6 +86,11 @@ def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
     dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]
     rows = {f"word overlap, {t}": evaluate_words(records, text, dev) for t, text in TEXTS.items()}
+    rows |= {
+        f"e5 {p}, {t}": evaluate(e5_search(records, text, prefix), dev)
+        for p, prefix in PREFIXES.items()
+        for t, text in TEXTS.items()
+    }
     print(f"dev: {len(dev)} answered queries, {len(records)} records")
     print("| search | " + " | ".join(rows["word overlap, title"]) + " |")
     print("|---" * (2 * len(KS) + 1) + "|")

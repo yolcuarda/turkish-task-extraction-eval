@@ -1,6 +1,16 @@
+import numpy as np
 import pytest
 
-from eval.run_memory_eval import evaluate, evaluate_words, hit_at_k, recall_at_k, title, word_search
+from eval.run_memory_eval import (
+    e5_search,
+    evaluate,
+    evaluate_words,
+    hit_at_k,
+    recall_at_k,
+    title,
+    title_and_start,
+    word_search,
+)
 from eval.schema import MemoryQuery
 from planner.schemas import MemoryRecord
 
@@ -57,3 +67,18 @@ def test_word_ties_are_averaged_over_record_orders():
     scores = evaluate_words(ties, title, [query(1, "Kalem al", [1])])
     assert scores["recall@1"][0] == pytest.approx(0.5, abs=0.05)
     assert scores["recall@3"][0] == 1
+
+
+def test_e5_search_ranks_by_similarity_and_uses_chosen_text_and_prefix():
+    calls = []
+
+    def embed(texts, prefix):
+        calls.append((prefix, texts))
+        return np.array([[1.0, 0.0], [0.8, 0.6]] if len(texts) == 2 else [[0.6, 0.8]])
+
+    found = e5_search(RECORDS[:2], title_and_start, "passage: ", embed)("Spor ayakkabı al")
+    assert found == [39, 38]
+    assert calls == [
+        ("passage: ", ["Yeni kulaklık al. x", "Ofis sandalyesi sipariş et. x"]),
+        ("query: ", ["Spor ayakkabı al"]),
+    ]
