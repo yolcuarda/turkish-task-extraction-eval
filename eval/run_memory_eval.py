@@ -82,6 +82,16 @@ def evaluate_words(records: list[MemoryRecord], text: Text, queries: list[Memory
     return {m: [mean(values) for values in zip(*(run[m] for run in runs))] for m in runs[0]}
 
 
+def group_queries(queries: list[MemoryQuery]) -> list[list[int]]:
+    groups: list[tuple[set[int], list[int]]] = []
+    for i, q in enumerate(queries):
+        shared = [g for g in groups if g[0] & set(q.relevant)]
+        ids = set(q.relevant).union(*(g[0] for g in shared))
+        members = sorted([i, *(m for g in shared for m in g[1])])
+        groups = [g for g in groups if g not in shared] + [(ids, members)]
+    return [members for _, members in groups]
+
+
 def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
     dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]

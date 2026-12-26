@@ -5,6 +5,7 @@ from eval.run_memory_eval import (
     e5_search,
     evaluate,
     evaluate_words,
+    group_queries,
     hit_at_k,
     recall_at_k,
     title,
@@ -82,3 +83,8 @@ def test_e5_search_ranks_by_similarity_and_uses_chosen_text_and_prefix():
         ("passage: ", ["Yeni kulaklık al. x", "Ofis sandalyesi sipariş et. x"]),
         ("query: ", ["Spor ayakkabı al"]),
     ]
+
+
+def test_queries_sharing_a_record_are_grouped_even_through_a_third_query():
+    queries = [query(1, "a", [1]), query(2, "b", [2]), query(3, "c", [5]), query(4, "d", [1, 2])]
+    assert sorted(group_queries(queries)) == [[0, 1, 3], [2]]
