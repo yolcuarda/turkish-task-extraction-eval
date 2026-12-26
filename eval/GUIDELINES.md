@@ -184,4 +184,6 @@ Bu örnekte kullanılan kurallar:
 - Bölme: 20 dev (16 cevaplı, 4 cevapsız), 40 test (33 cevaplı, 7 cevapsız). Aynı kaydı paylaşan sorgular aynı tarafta (22 grup, en büyüğü 12 sorgu). Doğru kayıtlarının başlığıyla ortak kelimesi olmayan sorgular iki tarafa orantılı dağıtıldı. Seed 0: bu koşulları sağlayan ilk seed. Bölmeden sonra 26 numaralı sorgudan bir kayıt çıkarıldı; bölme değişmedi.
 - Aynı gruptaki sorgular bağımsız değildir; güven aralığı sorgular değil gruplar üzerinden hesaplanır.
 - Etiketler ve bölme, hiçbir arama çalıştırılmadan yazıldı. Ayarlar dev'de seçilir, test bir kez ölçülür.
+- Ayar seçimi (dev, 16 cevaplı sorgu, 12 grup): ana sayı recall@3. Kural ölçümden önce kondu: başlangıç ayarı `query:`/`passage:` ve yalnızca başlık; başka ayara ancak açık farkla öne geçerse geçilir. Hiçbiri öne geçmedi, başlangıç ayarı kaldı. Komut: `python -m eval.run_memory_eval`, sonuç: `eval/memory/dev_results.json`.
+- Test'te yalnızca bu ayar, kelime örtüşmesiyle recall@3 üzerinden bir kez karşılaştırılır. Kelime örtüşmesinde eşit puanlı kayıtlar 1000 rastgele sırada denenir, ortalaması alınır.
 - `guide_v2` örnekleri bu kayıtlardan ve sorgulardan seçilmez.
