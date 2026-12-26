@@ -15,6 +15,7 @@ class MemoryStore:
     def __init__(self, folder: Path, embed: Embed = e5):
         self._path = folder / "records.json"
         self._embed = embed
+        self._vectors: list[np.ndarray] = []
         self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
 
     def add(self, record: MemoryRecord) -> None:
@@ -30,7 +31,9 @@ class MemoryStore:
     def search(self, query: str, k: int) -> list[tuple[MemoryRecord, float]]:
         if not self.records:
             return []
-        vectors = self._embed([r.title for r in self.records], "passage: ")
-        scores = vectors @ self._embed([query], "query: ")[0]
+        new = self.records[len(self._vectors) :]
+        if new:
+            self._vectors.extend(self._embed([r.title for r in new], "passage: "))
+        scores = np.stack(self._vectors) @ self._embed([query], "query: ")[0]
         best = np.argsort(-scores, kind="stable")[:k]
         return [(self.records[i], float(scores[i])) for i in best]

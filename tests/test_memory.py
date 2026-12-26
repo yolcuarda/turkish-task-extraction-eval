@@ -63,6 +63,14 @@ def test_records_get_passage_prefix_and_search_text_gets_query_prefix(store, emb
     ]
 
 
+def test_record_added_after_search_is_found_and_only_it_is_embedded(store, embed):
+    store.search("Spor ayakkabı al", 1)
+    store.add(record(3, "Anneme hediye al"))
+    embed.calls.clear()
+    assert store.search("Spor ayakkabı al", 1)[0][0].id == 3
+    assert embed.calls[0] == ("passage: ", ["Anneme hediye al"])
+
+
 def test_records_survive_restart(store, tmp_path, embed):
     reopened = MemoryStore(tmp_path / "personal", embed)
     assert reopened.records == store.records
