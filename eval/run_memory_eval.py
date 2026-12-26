@@ -1,3 +1,4 @@
+import random
 from collections.abc import Callable
 from pathlib import Path
 from statistics import mean
@@ -10,6 +11,8 @@ from planner.schemas import MemoryRecord
 
 MEMORY = Path(__file__).resolve().parent / "memory"
 KS = (1, 3, 5)
+SEED = 0
+SHUFFLES = 1000
 
 Search = Callable[[str], list[int]]
 Scores = dict[str, list[float]]
@@ -47,10 +50,16 @@ def evaluate(search: Search, queries: list[MemoryQuery]) -> Scores:
     }
 
 
+def evaluate_words(records: list[MemoryRecord], queries: list[MemoryQuery]) -> Scores:
+    rng = random.Random(SEED)
+    runs = [evaluate(word_search(rng.sample(records, len(records))), queries) for _ in range(SHUFFLES)]
+    return {m: [mean(values) for values in zip(*(run[m] for run in runs))] for m in runs[0]}
+
+
 def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
     dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]
-    rows = {"word overlap": evaluate(word_search(records), dev)}
+    rows = {"word overlap": evaluate_words(records, dev)}
     print(f"dev: {len(dev)} answered queries, {len(records)} records")
     print("| search | " + " | ".join(rows["word overlap"]) + " |")
     print("|---" * (2 * len(KS) + 1) + "|")
