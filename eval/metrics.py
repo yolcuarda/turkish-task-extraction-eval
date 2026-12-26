@@ -6,24 +6,17 @@ from datetime import date
 import numpy as np
 
 from eval.schema import GoldenDump, GoldTask
-from planner.config import ScoringConfig, settings
+from planner.config import ScoringConfig
 from planner.dates import resolve_deadline, resolve_tasks
+from planner.embed import embed as e5
 from planner.ranking import rank_tasks
 from planner.schemas import Ranking, ResolvedTask, Task
 
 Embedder = Callable[[list[str]], np.ndarray]
 
-_model = None
-
 
 def real_embedder(titles: list[str]) -> np.ndarray:
-    global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer
-
-        _model = SentenceTransformer(settings.eval.embed_model, device="cpu")
-    vecs = _model.encode(["query: " + t for t in titles], normalize_embeddings=True, convert_to_numpy=True)
-    return np.asarray(vecs, dtype=np.float64)
+    return e5(titles, "query: ")
 
 
 @dataclass
