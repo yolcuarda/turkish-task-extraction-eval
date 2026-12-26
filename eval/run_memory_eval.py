@@ -16,6 +16,7 @@ MEMORY = Path(__file__).resolve().parent / "memory"
 KS = (1, 3, 5)
 SEED = 0
 SHUFFLES = 1000
+RESAMPLES = 10_000
 
 Search = Callable[[str], list[int]]
 Text = Callable[[MemoryRecord], str]
@@ -90,6 +91,15 @@ def group_queries(queries: list[MemoryQuery]) -> list[list[int]]:
         members = sorted([i, *(m for g in shared for m in g[1])])
         groups = [g for g in groups if g not in shared] + [(ids, members)]
     return [members for _, members in groups]
+
+
+def diff_interval(a: list[float], b: list[float], groups: list[list[int]]) -> tuple[float, float]:
+    diff = np.array(a) - np.array(b)
+    sums = np.array([diff[g].sum() for g in groups])
+    sizes = np.array([len(g) for g in groups])
+    picks = np.random.default_rng(SEED).integers(len(groups), size=(RESAMPLES, len(groups)))
+    low, high = np.percentile(sums[picks].sum(axis=1) / sizes[picks].sum(axis=1), [2.5, 97.5])
+    return float(low), float(high)
 
 
 def main() -> None:

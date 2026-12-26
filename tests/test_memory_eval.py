@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from eval.run_memory_eval import (
+    diff_interval,
     e5_search,
     evaluate,
     evaluate_words,
@@ -88,3 +89,12 @@ def test_e5_search_ranks_by_similarity_and_uses_chosen_text_and_prefix():
 def test_queries_sharing_a_record_are_grouped_even_through_a_third_query():
     queries = [query(1, "a", [1]), query(2, "b", [2]), query(3, "c", [5]), query(4, "d", [1, 2])]
     assert sorted(group_queries(queries)) == [[0, 1, 3], [2]]
+
+
+def test_interval_is_exact_when_every_query_gains_the_same():
+    assert diff_interval([1, 1, 1], [0.5, 0.5, 0.5], [[0, 1], [2]]) == (0.5, 0.5)
+
+
+def test_interval_resamples_groups_not_queries():
+    low, high = diff_interval([1, 1, 0], [0, 0, 0], [[0, 1], [2]])
+    assert (low, high) == (0, 1)
