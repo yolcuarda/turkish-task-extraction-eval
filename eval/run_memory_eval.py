@@ -1,3 +1,4 @@
+import json
 import random
 from collections.abc import Callable
 from pathlib import Path
@@ -7,6 +8,7 @@ import numpy as np
 from pydantic import BaseModel
 
 from eval.schema import MemoryQuery
+from planner.config import settings
 from planner.coverage import stems
 from planner.embed import embed as e5
 from planner.memory import Embed
@@ -111,11 +113,26 @@ def main() -> None:
         for p, prefix in PREFIXES.items()
         for t, text in TEXTS.items()
     }
-    print(f"dev: {len(dev)} answered queries, {len(records)} records")
-    print("| search | " + " | ".join(rows["word overlap, title"]) + " |")
-    print("|---" * (2 * len(KS) + 1) + "|")
-    for name, row in rows.items():
-        print(f"| {name} | " + " | ".join(f"{mean(v):.2f}" for v in row.values()) + " |")
+    groups = group_queries(dev)
+    base = rows["word overlap, title"]["recall@3"]
+    means = {name: {m: round(mean(v), 3) for m, v in row.items()} for name, row in rows.items()}
+    intervals = {name: [round(x, 3) for x in diff_interval(row["recall@3"], base, groups)] for name, row in rows.items()}
+    config = {
+        "split": "dev", "queries": len(dev), "groups": len(groups), "records": len(records),
+        "embed_model": settings.eval.embed_model, "seed": SEED, "shuffles": SHUFFLES, "resamples": RESAMPLES,
+    }
+    out = MEMORY / "dev_results.json"
+    out.write_text(
+        json.dumps({"config": config, "means": means, "recall@3_minus_word_overlap_title_95ci": intervals}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    base_means = means["word overlap, title"]
+    print(config)
+    print("| search | " + " | ".join(base_means) + " | recall@3 diff, 95% CI |")
+    print("|---" * (2 * len(KS) + 2) + "|")
+    for name, row in means.items():
+        low, high = intervals[name]
+        print(f"| {name} | " + " | ".join(f"{v:.2f}" for v in row.values()) + f" | {low:+.2f} to {high:+.2f} |")
 
 
 if __name__ == "__main__":

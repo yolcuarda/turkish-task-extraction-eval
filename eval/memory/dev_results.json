@@ -1,0 +1,88 @@
+{
+  "config": {
+    "split": "dev",
+    "queries": 16,
+    "groups": 12,
+    "records": 60,
+    "embed_model": "intfloat/multilingual-e5-base",
+    "seed": 0,
+    "shuffles": 1000,
+    "resamples": 10000
+  },
+  "means": {
+    "word overlap, title": {
+      "recall@1": 0.279,
+      "recall@3": 0.469,
+      "recall@5": 0.531,
+      "hit@1": 0.406,
+      "hit@3": 0.594,
+      "hit@5": 0.625
+    },
+    "word overlap, title + start": {
+      "recall@1": 0.253,
+      "recall@3": 0.365,
+      "recall@5": 0.453,
+      "hit@1": 0.406,
+      "hit@3": 0.531,
+      "hit@5": 0.625
+    },
+    "e5 query/passage, title": {
+      "recall@1": 0.339,
+      "recall@3": 0.557,
+      "recall@5": 0.719,
+      "hit@1": 0.5,
+      "hit@3": 0.688,
+      "hit@5": 0.875
+    },
+    "e5 query/passage, title + start": {
+      "recall@1": 0.312,
+      "recall@3": 0.474,
+      "recall@5": 0.755,
+      "hit@1": 0.438,
+      "hit@3": 0.625,
+      "hit@5": 0.938
+    },
+    "e5 query/query, title": {
+      "recall@1": 0.401,
+      "recall@3": 0.547,
+      "recall@5": 0.615,
+      "hit@1": 0.562,
+      "hit@3": 0.688,
+      "hit@5": 0.75
+    },
+    "e5 query/query, title + start": {
+      "recall@1": 0.307,
+      "recall@3": 0.49,
+      "recall@5": 0.573,
+      "hit@1": 0.438,
+      "hit@3": 0.75,
+      "hit@5": 0.812
+    }
+  },
+  "recall@3_minus_word_overlap_title_95ci": {
+    "word overlap, title": [
+      0.0,
+      0.0
+    ],
+    "word overlap, title + start": [
+      -0.207,
+      -0.02
+    ],
+    "e5 query/passage, title": [
+      -0.144,
+      0.346
+    ],
+    "e5 query/passage, title + start": [
+      -0.266,
+      0.248
+    ],
+    "e5 query/query, title": [
+      -0.143,
+      0.333
+    ],
+    "e5 query/query, title + start": [
+      -0.198,
+      0.219
+    ]
+  }
+}
