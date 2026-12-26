@@ -1,15 +1,20 @@
+from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 from pydantic import TypeAdapter
 
+from planner.embed import embed as e5
 from planner.schemas import MemoryRecord
 
+Embed = Callable[[list[str], str], np.ndarray]
 RECORDS = TypeAdapter(list[MemoryRecord])
 
 
 class MemoryStore:
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, embed: Embed = e5):
         self._path = folder / "records.json"
+        self._embed = embed
         self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
 
     def add(self, record: MemoryRecord) -> None:
@@ -21,3 +26,11 @@ class MemoryStore:
         tmp.write_bytes(RECORDS.dump_json(records, indent=2))
         tmp.replace(self._path)
         self.records = records
+
+    def search(self, query: str, k: int) -> list[tuple[MemoryRecord, float]]:
+        if not self.records:
+            return []
+        vectors = self._embed([r.title for r in self.records], "passage: ")
+        scores = vectors @ self._embed([query], "query: ")[0]
+        best = np.argsort(-scores, kind="stable")[:k]
+        return [(self.records[i], float(scores[i])) for i in best]

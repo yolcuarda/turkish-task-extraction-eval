@@ -1,8 +1,25 @@
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
 from planner.memory import MemoryStore
 from planner.schemas import MemoryRecord
+
+VECTORS = {
+    "Spor ayakkabı al": [0.6, 0.8],
+    "Ofis sandalyesi sipariş et": [0.8, 0.6],
+    "Banyoyu temizle": [1.0, 0.0],
+    "Anneme hediye al": [0.6, 0.8],
+}
+
+
+class FakeEmbed:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, texts, prefix):
+        self.calls.append((prefix, texts))
+        return np.array([VECTORS[t] for t in texts])
 
 
 def record(id, title):
@@ -10,25 +27,47 @@ def record(id, title):
 
 
 @pytest.fixture
-def store(tmp_path):
-    s = MemoryStore(tmp_path / "personal")
+def embed():
+    return FakeEmbed()
+
+
+@pytest.fixture
+def store(tmp_path, embed):
+    s = MemoryStore(tmp_path / "personal", embed)
     s.add(record(1, "Banyoyu temizle"))
     s.add(record(2, "Ofis sandalyesi sipariş et"))
     return s
 
 
-def test_records_survive_restart(store, tmp_path):
-    reopened = MemoryStore(tmp_path / "personal")
+def test_search_returns_closest_record_first(store):
+    found = store.search("Spor ayakkabı al", 2)
+    assert [r.id for r, _ in found] == [2, 1]
+    assert [s for _, s in found] == pytest.approx([0.96, 0.6])
+
+
+@pytest.mark.parametrize(("k", "count"), [(1, 1), (10, 2)])
+def test_search_returns_at_most_k_records(store, k, count):
+    assert len(store.search("Spor ayakkabı al", k)) == count
+
+
+def test_empty_store_finds_nothing_without_embedding(tmp_path, embed):
+    assert MemoryStore(tmp_path, embed).search("Spor ayakkabı al", 3) == []
+    assert embed.calls == []
+
+
+def test_records_survive_restart(store, tmp_path, embed):
+    reopened = MemoryStore(tmp_path / "personal", embed)
     assert reopened.records == store.records
+    assert reopened.search("Spor ayakkabı al", 2) == store.search("Spor ayakkabı al", 2)
 
 
-def test_duplicate_id_is_rejected_and_nothing_is_saved(store, tmp_path):
+def test_duplicate_id_is_rejected_and_nothing_is_saved(store, tmp_path, embed):
     with pytest.raises(ValueError, match="id zaten var"):
         store.add(record(2, "Anneme hediye al"))
-    assert len(store.records) == len(MemoryStore(tmp_path / "personal").records) == 2
+    assert len(store.records) == len(MemoryStore(tmp_path / "personal", embed).records) == 2
 
 
-def test_broken_file_raises_instead_of_starting_empty(tmp_path):
+def test_broken_file_raises_instead_of_starting_empty(tmp_path, embed):
     (tmp_path / "records.json").write_text('[{"id": 1', encoding="utf-8")
     with pytest.raises(ValidationError):
-        MemoryStore(tmp_path)
+        MemoryStore(tmp_path, embed)
