@@ -22,6 +22,12 @@ def test_records_survive_restart(store, tmp_path):
     assert reopened.records == store.records
 
 
+def test_duplicate_id_is_rejected_and_nothing_is_saved(store, tmp_path):
+    with pytest.raises(ValueError, match="id zaten var"):
+        store.add(record(2, "Anneme hediye al"))
+    assert len(store.records) == len(MemoryStore(tmp_path / "personal").records) == 2
+
+
 def test_broken_file_raises_instead_of_starting_empty(tmp_path):
     (tmp_path / "records.json").write_text('[{"id": 1', encoding="utf-8")
     with pytest.raises(ValidationError):
