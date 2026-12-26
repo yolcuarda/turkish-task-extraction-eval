@@ -55,6 +55,14 @@ def test_empty_store_finds_nothing_without_embedding(tmp_path, embed):
     assert embed.calls == []
 
 
+def test_records_get_passage_prefix_and_search_text_gets_query_prefix(store, embed):
+    store.search("Spor ayakkabı al", 1)
+    assert embed.calls == [
+        ("passage: ", ["Banyoyu temizle", "Ofis sandalyesi sipariş et"]),
+        ("query: ", ["Spor ayakkabı al"]),
+    ]
+
+
 def test_records_survive_restart(store, tmp_path, embed):
     reopened = MemoryStore(tmp_path / "personal", embed)
     assert reopened.records == store.records
