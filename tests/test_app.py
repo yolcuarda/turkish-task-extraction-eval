@@ -130,14 +130,14 @@ class FakeModel:
         return np.array([[1.0, 0.0] if "rapor" in t.lower() else [0.0, 1.0] for t in texts])
 
 
-def test_guide_gets_the_most_similar_past_tasks_first(server, guide_past, monkeypatch, tmp_path):
+def test_guide_gets_only_past_tasks_that_are_similar_enough(server, guide_past, monkeypatch, tmp_path):
     monkeypatch.setattr(planner.embed, "_model", FakeModel())
     store = MemoryStore(tmp_path)
     for id, title in enumerate(["Çiçekleri sula", "Bisikleti sat", "Halıyı yıka", "Rapor taslağı çıkar"], 1):
         store.add(MemoryRecord(id=id, title=title, how_started="x", helpful=True))
     at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
     assert not at.exception
-    assert guide_past == [[4, 1, 2]]
+    assert guide_past == [[4]]
     assert any("Belgeyi aç" in s.value for s in at.success)
 
 
