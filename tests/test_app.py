@@ -6,6 +6,7 @@ from streamlit.testing.v1 import AppTest
 
 import planner.extract
 import planner.ollama_server
+from planner.config import settings
 from planner.ollama_server import OllamaUnavailable
 from planner.schemas import Extraction, Task
 
@@ -14,7 +15,7 @@ TASK = Task(id=1, title="Rapor yaz", deadline_text=None, importance=2, effort="M
 
 
 @pytest.fixture
-def server(monkeypatch):
+def server(monkeypatch, tmp_path):
     st.cache_resource.clear()
     state = {"checks": 0, "up": True}
 
@@ -26,6 +27,7 @@ def server(monkeypatch):
 
     monkeypatch.setattr(planner.ollama_server, "ensure_ollama", ensure)
     monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=[TASK]))
+    monkeypatch.setattr(settings.memory, "path", tmp_path)
     yield state
     st.cache_resource.clear()
 
