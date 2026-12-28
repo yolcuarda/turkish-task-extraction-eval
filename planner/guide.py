@@ -4,6 +4,7 @@ from planner.llm import call_structured, load_prompt
 from planner.schemas import Guide, MemoryRecord, RankedTask
 
 PROMPT_VERSION = "guide_v1"
+MEMORY_PROMPT_VERSION = "guide_v2"
 
 
 def past_block(past: list[MemoryRecord]) -> str:
@@ -13,7 +14,8 @@ def past_block(past: list[MemoryRecord]) -> str:
     return "\n".join(["past_tasks:", *items])
 
 
-def generate_guide(task: RankedTask, today: date) -> Guide:
+def generate_guide(task: RankedTask, today: date, past: list[MemoryRecord] | None = None) -> Guide:
+    version = MEMORY_PROMPT_VERSION if past else PROMPT_VERSION
     deadline = task.deadline.isoformat() if task.deadline else "none"
     user = (
         f"title: {task.title}\n"
@@ -21,11 +23,13 @@ def generate_guide(task: RankedTask, today: date) -> Guide:
         f"deadline: {deadline}\n"
         f"effort: {task.effort}"
     )
+    if past:
+        user += "\n" + past_block(past)
     messages = [
-        {"role": "system", "content": load_prompt(PROMPT_VERSION)},
+        {"role": "system", "content": load_prompt(version)},
         {"role": "user", "content": user},
     ]
-    return call_structured(messages, Guide, purpose="guide", prompt_version=PROMPT_VERSION)
+    return call_structured(messages, Guide, purpose="guide", prompt_version=version)
 
 
 if __name__ == "__main__":

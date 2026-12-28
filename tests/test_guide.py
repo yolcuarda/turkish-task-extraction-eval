@@ -43,8 +43,16 @@ def test_guide_v2_only_adds_rules_to_v1():
     assert "past_tasks" not in v1 and "past_tasks" in v2
 
 
-def test_guide_sends_the_v1_request(sent):
-    generate_guide(TASK, date(2026, 12, 3))
+@pytest.mark.parametrize("args", [(), ([],)])
+def test_empty_memory_sends_the_v1_request(sent, args):
+    generate_guide(TASK, date(2026, 12, 3), *args)
     messages, kw = sent[0]
     assert [m["content"] for m in messages] == [load_prompt("guide_v1"), USER_V1]
     assert kw["prompt_version"] == "guide_v1"
+
+
+def test_past_tasks_switch_to_v2_and_follow_the_task(sent):
+    generate_guide(TASK, date(2026, 12, 3), PAST)
+    messages, kw = sent[0]
+    assert [m["content"] for m in messages] == [load_prompt("guide_v2"), USER_V1 + "\n" + past_block(PAST)]
+    assert kw["prompt_version"] == "guide_v2"
