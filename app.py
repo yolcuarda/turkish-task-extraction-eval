@@ -87,7 +87,12 @@ def save_finished(task, key: str) -> bool:
             st.warning("Nasıl başladığını yaz, sonra 👍 ya da 👎 seç.")
             return False
         store = open_memory()
-        store.add(MemoryRecord(id=store.next_id, title=task.title, how_started=how_started, helpful=RATINGS[rating]))
+        record = MemoryRecord(id=store.next_id, title=task.title, how_started=how_started, helpful=RATINGS[rating])
+        try:
+            store.add(record)
+        except OSError as exc:
+            st.error(f"Kaydedilemedi, tekrar dene: {exc}")
+            return False
     return True
 
 

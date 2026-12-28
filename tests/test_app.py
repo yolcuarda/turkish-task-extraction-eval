@@ -174,3 +174,15 @@ def test_saved_task_leaves_the_list_and_unblocks_others(server, monkeypatch):
     assert not at.exception and not at.warning
     assert [(r["id"], r["depends_on"]) for r in at.session_state["rows"]] == [(2, "")]
     assert len([b for b in at.button if b.label == "Kaydet"]) == 1
+
+
+def test_failed_save_keeps_the_task_and_the_text(server, monkeypatch):
+    def full_disk(self, record):
+        raise OSError("disk dolu")
+
+    monkeypatch.setattr(MemoryStore, "add", full_disk)
+    at = finish(parse(AppTest.from_file(APP).run(timeout=30)), "Önce başlıkları yazdım.", "👍 Evet")
+    assert not at.exception
+    assert "disk dolu" in at.error[0].value
+    assert at.text_area[1].value == "Önce başlıkları yazdım."
+    assert len(at.session_state["rows"]) == 1
