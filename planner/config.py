@@ -45,6 +45,7 @@ class LoggingConfig(BaseModel):
 class MemoryConfig(BaseModel):
     path: Path
     top_k: int = Field(ge=1)
+    min_score: float = Field(ge=-1, le=1)
 
 
 class EvalConfig(BaseModel):

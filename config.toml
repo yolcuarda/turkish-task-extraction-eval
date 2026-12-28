@@ -22,6 +22,7 @@ path = "logs/llm_calls.jsonl"
 [memory]
 path = "data/personal"
 top_k = 3
+min_score = 0.8285
 
 [eval]
 embed_model = "intfloat/multilingual-e5-base"
