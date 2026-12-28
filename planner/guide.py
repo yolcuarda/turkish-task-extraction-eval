@@ -1,9 +1,16 @@
 from datetime import date
 
 from planner.llm import call_structured, load_prompt
-from planner.schemas import Guide, RankedTask
+from planner.schemas import Guide, MemoryRecord, RankedTask
 
 PROMPT_VERSION = "guide_v1"
+
+
+def past_block(past: list[MemoryRecord]) -> str:
+    items = [
+        f"- title: {r.title}\n  how_started: {r.how_started}\n  helped: {'yes' if r.helpful else 'no'}" for r in past
+    ]
+    return "\n".join(["past_tasks:", *items])
 
 
 def generate_guide(task: RankedTask, today: date) -> Guide:
