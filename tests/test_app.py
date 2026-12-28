@@ -173,6 +173,8 @@ def test_saved_task_leaves_the_list_and_unblocks_others(server, monkeypatch):
     at = finish(parse(AppTest.from_file(APP).run(timeout=30)), "Önce başlıkları yazdım.", "👍 Evet")
     assert not at.exception and not at.warning
     assert [(r["id"], r["depends_on"]) for r in at.session_state["rows"]] == [(2, "")]
+    assert [t.value for t in at.toast] == ["Kaydedildi: Rapor yaz"]
+    assert not at.run(timeout=30).toast
     assert len([b for b in at.button if b.label == "Kaydet"]) == 1
 
 

@@ -122,6 +122,8 @@ def main() -> None:
     if "rows" not in st.session_state:
         return
 
+    if "saved" in st.session_state:
+        st.toast(f"Kaydedildi: {st.session_state.pop('saved')}")
     show_coverage(*st.session_state.get("coverage", ([], [])))
     st.subheader("Görevler")
     edited = st.data_editor(
@@ -183,7 +185,7 @@ def main() -> None:
             if save_finished(t, key):
                 st.session_state["rows"] = remove_task(rows, t.id)
                 st.session_state["editor_version"] += 1
-                st.toast(f"Kaydedildi: {t.title}")
+                st.session_state["saved"] = t.title
                 st.rerun()
 
 
