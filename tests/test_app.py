@@ -156,3 +156,12 @@ def test_finished_task_is_saved_with_its_start_and_rating(server, tmp_path, rati
     assert MemoryStore(tmp_path).records == [
         MemoryRecord(id=1, title="Rapor yaz", how_started="Önce başlıkları yazdım.", helpful=helpful)
     ]
+
+
+@pytest.mark.parametrize(("how_started", "rating"), [("   ", "👍 Evet"), ("Önce başlıkları yazdım.", None)])
+def test_incomplete_form_saves_nothing_and_keeps_the_text(server, tmp_path, how_started, rating):
+    at = finish(parse(AppTest.from_file(APP).run(timeout=30)), how_started, rating)
+    assert not at.exception
+    assert len(at.warning) == 1
+    assert at.text_area[1].value == how_started
+    assert not (tmp_path / "records.json").exists()
