@@ -49,6 +49,14 @@ def assign_ids(rows: list[dict]) -> tuple[list[dict], bool]:
     return out, changed
 
 
+def remove_task(rows: list[dict], task_id: int) -> list[dict]:
+    return [
+        {**r, "depends_on": ", ".join(str(d) for d in parse_ids(r.get("depends_on")) if d != task_id)}
+        for r in rows
+        if to_int(r.get("id")) != task_id
+    ]
+
+
 def missing_refs(tasks: list[Task]) -> list[tuple[str, int]]:
     ids = {t.id for t in tasks}
     return [(t.title, d) for t in tasks for d in t.depends_on if d not in ids]

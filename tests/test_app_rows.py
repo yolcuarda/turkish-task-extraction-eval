@@ -5,7 +5,7 @@ import pytest
 from planner.config import settings
 from planner.dates import resolve_tasks
 from planner.ranking import rank_tasks
-from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks
+from planner.ui_rows import assign_ids, missing_refs, remove_task, rows_to_tasks
 
 TODAY = date(2026, 12, 3)
 
@@ -77,3 +77,10 @@ def test_assign_ids_persists_once_and_skips_untitled_rows():
     assert changed is True
     assert [r["id"] for r in rows] == [1, 2, None]
     assert assign_ids(rows) == (rows, False)
+
+
+def test_finished_task_leaves_the_table_and_other_tasks_stop_waiting_for_it():
+    rows = [{"id": 1, "title": "Notları al"}, {"id": 2, "title": "Çalış", "depends_on": "1, 3"}, {"id": 3, "title": "Kitabı bul"}]
+    left = rows_to_tasks(remove_task(rows, 1))
+    assert [(t.id, t.depends_on) for t in left] == [(2, [3]), (3, [])]
+    assert missing_refs(left) == []
