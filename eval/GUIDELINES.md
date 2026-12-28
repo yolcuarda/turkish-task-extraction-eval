@@ -187,3 +187,5 @@ Bu örnekte kullanılan kurallar:
 - Ayar seçimi (dev, 16 cevaplı sorgu, 12 grup): ana sayı recall@3. Kural ölçümden önce kondu: başlangıç ayarı `query:`/`passage:` ve yalnızca başlık; başka ayara ancak açık farkla öne geçerse geçilir. Hiçbiri öne geçmedi, başlangıç ayarı kaldı. Komut: `python -m eval.run_memory_eval`, sonuç: `eval/memory/dev_results.json`.
 - Test'te yalnızca bu ayar, kelime örtüşmesiyle recall@3 üzerinden bir kez karşılaştırılır. Kelime örtüşmesinde eşit puanlı kayıtlar 1000 rastgele sırada denenir, ortalaması alınır.
 - `guide_v2` örnekleri bu kayıtlardan ve sorgulardan seçilmez.
+- Rehbere en benzer 3 kayıt verilir (`[memory] top_k`). Sayı, rehber çıktıları görülmeden sabitlendi. Dev'de ilk 3'e gelen 48 kayıttan 12'si doğru olduğu için `guide_v2` ilgisiz kaydı yok saymayı söyler. Benzerlik puanı modele verilmez. 👎 kayıtlar "bu başlangıç işe yaramadı" bilgisiyle verilir.
+- `guide_v2` = `guide_v1` + hafıza kuralları; hafıza boşsa `guide_v1` aynen çalışır.
