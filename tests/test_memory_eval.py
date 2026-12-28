@@ -1,7 +1,10 @@
+import json
+
 import numpy as np
 import pytest
 
 from eval.run_memory_eval import (
+    MEMORY,
     diff_interval,
     e5_search,
     evaluate,
@@ -15,6 +18,7 @@ from eval.run_memory_eval import (
     word_search,
 )
 from eval.schema import MemoryQuery
+from planner.config import settings
 from planner.schemas import MemoryRecord
 
 
@@ -117,3 +121,9 @@ def test_floor_is_the_lowest_correct_score_in_the_top_k():
         "all_correct": 3,
         "all_correct_kept": 2,
     }
+
+
+def test_config_uses_the_measured_floor_of_the_current_embedder():
+    results = json.loads((MEMORY / "dev_results.json").read_text(encoding="utf-8"))
+    assert settings.memory.min_score == results["score_floor"]["min_score"]
+    assert settings.eval.embed_model == results["config"]["embed_model"]
