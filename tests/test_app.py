@@ -48,8 +48,8 @@ def guide_past(monkeypatch):
     return seen
 
 
-def click_guide(at):
-    next(b for b in at.button if b.label == "Rehber").click()
+def click_guide(at, card=0):
+    [b for b in at.button if b.label == "Rehber"][card].click()
     return at.run(timeout=30)
 
 
@@ -186,3 +186,18 @@ def test_failed_save_keeps_the_task_and_the_text(server, monkeypatch):
     assert "disk dolu" in at.error[0].value
     assert at.text_area[1].value == "Önce başlıkları yazdım."
     assert len(at.session_state["rows"]) == 1
+
+
+def test_guide_is_rebuilt_only_after_a_new_record(server, guide_past, monkeypatch):
+    monkeypatch.setattr(planner.embed, "_model", FakeModel())
+    tasks = [TASK, TASK.model_copy(update={"id": 2, "title": "Rapor sun"})]
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=tasks))
+    at = click_guide(click_guide(parse(AppTest.from_file(APP).run(timeout=30)), 1), 1)
+    assert guide_past == [[]]
+
+    at = finish(at, "Önce başlıkları yazdım.", "👍 Evet")
+    assert guide_past == [[]] and len(at.success) == 1
+
+    at = click_guide(at)
+    assert not at.exception
+    assert guide_past == [[], [1]]

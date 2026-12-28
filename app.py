@@ -172,12 +172,14 @@ def main() -> None:
             shown = t.deadline.strftime("%d.%m.%Y") if t.deadline else (t.deadline_text or "yok")
             st.caption(f"Son tarih: {shown}{mark} · {t.reason}")
             key = task_key(t)
-            if st.button("Rehber", key=f"guide_{key}") and key not in guides:
-                guide = call_model(guide_with_memory, t, today)
-                if guide is not None:
-                    guides[key] = guide
+            if st.button("Rehber", key=f"guide_{key}"):
+                known = len(open_memory().records)
+                if key not in guides or guides[key][1] != known:
+                    guide = call_model(guide_with_memory, t, today)
+                    if guide is not None:
+                        guides[key] = (guide, known)
             if key in guides:
-                show_guide(guides[key])
+                show_guide(guides[key][0])
             if save_finished(t, key):
                 st.session_state["rows"] = remove_task(rows, t.id)
                 st.session_state["editor_version"] += 1
