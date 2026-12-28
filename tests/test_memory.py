@@ -95,3 +95,8 @@ def test_next_id_follows_the_largest_id(tmp_path, embed):
     s.add(record(7, "Banyoyu temizle"))
     s.add(record(3, "Anneme hediye al"))
     assert s.next_id == 8
+
+
+@pytest.mark.parametrize(("min_score", "ids"), [(0.6, [2, 1]), (0.7, [2]), (0.99, [])])
+def test_records_below_the_score_floor_are_dropped(store, min_score, ids):
+    assert [r.id for r, _ in store.search("Spor ayakkabı al", 3, min_score)] == ids
