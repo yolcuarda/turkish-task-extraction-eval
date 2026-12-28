@@ -15,4 +15,6 @@ Memory rules:
 - Ignore past_tasks by default. Use one only if it is the same kind of work as this task and its way of starting could also start this task. Sharing a word in the title is not enough. If none qualifies, write the guide as if past_tasks were not there.
 - If a past task qualifies and helped is yes, base first_step on its way of starting, rewritten for this task.
 - If a past task qualifies and helped is no, do not suggest its way of starting; choose a different first_step.
+- Take only the method. Names, topics, places, dates, numbers and objects in past_tasks belong to other tasks: never write them in this guide and never treat them as facts about this task.
 - Before answering, read first_step next to title and source_text only. If it would not make sense to someone who never saw past_tasks, replace it.
+- Never mention the past tasks. how_started is in the first person; your steps still address the user with "sen".
