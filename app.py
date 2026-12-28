@@ -13,7 +13,7 @@ from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
 from planner.schemas import MemoryRecord
-from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks, tasks_to_rows
+from planner.ui_rows import assign_ids, missing_refs, remove_task, rows_to_tasks, tasks_to_rows
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
@@ -173,7 +173,11 @@ def main() -> None:
                     guides[key] = guide
             if key in guides:
                 show_guide(guides[key])
-            save_finished(t, key)
+            if save_finished(t, key):
+                st.session_state["rows"] = remove_task(rows, t.id)
+                st.session_state["editor_version"] += 1
+                st.toast(f"Kaydedildi: {t.title}")
+                st.rerun()
 
 
 main()

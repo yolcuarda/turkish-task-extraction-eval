@@ -165,3 +165,12 @@ def test_incomplete_form_saves_nothing_and_keeps_the_text(server, tmp_path, how_
     assert len(at.warning) == 1
     assert at.text_area[1].value == how_started
     assert not (tmp_path / "records.json").exists()
+
+
+def test_saved_task_leaves_the_list_and_unblocks_others(server, monkeypatch):
+    tasks = [TASK, TASK.model_copy(update={"id": 2, "title": "Raporu gönder", "depends_on": [1]})]
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=tasks))
+    at = finish(parse(AppTest.from_file(APP).run(timeout=30)), "Önce başlıkları yazdım.", "👍 Evet")
+    assert not at.exception and not at.warning
+    assert [(r["id"], r["depends_on"]) for r in at.session_state["rows"]] == [(2, "")]
+    assert len([b for b in at.button if b.label == "Kaydet"]) == 1
