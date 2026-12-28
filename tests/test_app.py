@@ -190,7 +190,7 @@ def test_failed_save_keeps_the_task_and_the_text(server, monkeypatch):
 
 def test_guide_is_rebuilt_only_after_a_new_record(server, guide_past, monkeypatch):
     monkeypatch.setattr(planner.embed, "_model", FakeModel())
-    tasks = [TASK, TASK.model_copy(update={"id": 2, "title": "Rapor sun"})]
+    tasks = [TASK, TASK.model_copy(update={"id": 2, "title": "Rapor sun", "depends_on": [1]})]
     monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=tasks))
     at = click_guide(click_guide(parse(AppTest.from_file(APP).run(timeout=30)), 1), 1)
     assert guide_past == [[]]

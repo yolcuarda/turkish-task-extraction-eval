@@ -64,7 +64,7 @@ def show_coverage(no_task: list[str], one_of_two: list[str]) -> None:
 
 def task_key(task) -> str:
     payload = task.model_dump_json(
-        include={"id", "title", "deadline_text", "importance", "effort", "depends_on", "source_text", "deadline"}
+        include={"id", "title", "deadline_text", "importance", "effort", "source_text", "deadline"}
     )
     return hashlib.sha256(payload.encode()).hexdigest()
 
