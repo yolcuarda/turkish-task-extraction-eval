@@ -37,6 +37,12 @@ def test_past_block_keeps_order_and_says_whether_the_start_helped():
     )
 
 
+def test_guide_v2_only_adds_rules_to_v1():
+    v1, v2 = load_prompt("guide_v1"), load_prompt("guide_v2")
+    assert v2.startswith(v1 + "\n\n")
+    assert "past_tasks" not in v1 and "past_tasks" in v2
+
+
 def test_guide_sends_the_v1_request(sent):
     generate_guide(TASK, date(2026, 12, 3))
     messages, kw = sent[0]
