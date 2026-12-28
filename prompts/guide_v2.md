@@ -13,4 +13,6 @@ The user message also has past_tasks: tasks this user finished before, each with
 
 Memory rules:
 - Ignore past_tasks by default. Use one only if it is the same kind of work as this task and its way of starting could also start this task. Sharing a word in the title is not enough. If none qualifies, write the guide as if past_tasks were not there.
+- If a past task qualifies and helped is yes, base first_step on its way of starting, rewritten for this task.
+- If a past task qualifies and helped is no, do not suggest its way of starting; choose a different first_step.
 - Before answering, read first_step next to title and source_text only. If it would not make sense to someone who never saw past_tasks, replace it.
