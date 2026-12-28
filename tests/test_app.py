@@ -131,3 +131,11 @@ def test_guide_gets_the_most_similar_past_tasks_first(server, guide_past, monkey
     assert not at.exception
     assert guide_past == [[4, 1, 2]]
     assert any("Belgeyi aç" in s.value for s in at.success)
+
+
+def test_empty_memory_gives_a_guide_without_loading_the_embedder(server, guide_past, monkeypatch):
+    monkeypatch.setattr(planner.embed, "_model", None)
+    at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
+    assert not at.exception
+    assert guide_past == [[]]
+    assert planner.embed._model is None
