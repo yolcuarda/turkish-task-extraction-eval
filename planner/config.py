@@ -1,7 +1,7 @@
 import tomllib
 from pathlib import Path
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from planner.schemas import Effort
 
@@ -44,6 +44,7 @@ class LoggingConfig(BaseModel):
 
 class MemoryConfig(BaseModel):
     path: Path
+    top_k: int = Field(ge=1)
 
 
 class EvalConfig(BaseModel):
