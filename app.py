@@ -12,9 +12,11 @@ from planner.llm import LLMError, LLMOutputError, LLMTooLongError
 from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
+from planner.schemas import MemoryRecord
 from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks, tasks_to_rows
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn sürebilir"
+RATINGS = {"👍 Evet": True, "👎 Hayır": False}
 
 
 @st.cache_resource
@@ -73,6 +75,20 @@ def show_guide(guide) -> None:
         st.markdown(f"{n}. {step}")
     if guide.missing_info:
         st.info("Eksik bilgi: " + "; ".join(guide.missing_info))
+
+
+def save_finished(task, key: str) -> bool:
+    with st.popover("Tamamlandı"), st.form(f"done_{key}", border=False):
+        how_started = st.text_area("Nasıl başladın?", key=f"how_{key}").strip()
+        rating = st.radio("Bu başlangıç işe yaradı mı?", list(RATINGS), index=None, horizontal=True, key=f"rating_{key}")
+        if not st.form_submit_button("Kaydet"):
+            return False
+        if not how_started or rating is None:
+            st.warning("Nasıl başladığını yaz, sonra 👍 ya da 👎 seç.")
+            return False
+        store = open_memory()
+        store.add(MemoryRecord(id=store.next_id, title=task.title, how_started=how_started, helpful=RATINGS[rating]))
+    return True
 
 
 def main() -> None:
@@ -157,6 +173,7 @@ def main() -> None:
                     guides[key] = guide
             if key in guides:
                 show_guide(guides[key])
+            save_finished(t, key)
 
 
 main()

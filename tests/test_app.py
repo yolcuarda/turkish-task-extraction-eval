@@ -53,6 +53,14 @@ def click_guide(at):
     return at.run(timeout=30)
 
 
+def finish(at, how_started, rating):
+    at.text_area[1].set_value(how_started)
+    if rating:
+        at.radio[0].set_value(rating)
+    next(b for b in at.button if b.label == "Kaydet").click()
+    return at.run(timeout=30)
+
+
 def parse(at, dump="rapor yaz"):
     at.text_area[0].set_value(dump)
     at.button[0].click()
@@ -139,3 +147,12 @@ def test_empty_memory_gives_a_guide_without_loading_the_embedder(server, guide_p
     assert not at.exception
     assert guide_past == [[]]
     assert planner.embed._model is None
+
+
+@pytest.mark.parametrize(("rating", "helpful"), [("👍 Evet", True), ("👎 Hayır", False)])
+def test_finished_task_is_saved_with_its_start_and_rating(server, tmp_path, rating, helpful):
+    at = finish(parse(AppTest.from_file(APP).run(timeout=30)), "  Önce başlıkları yazdım.  ", rating)
+    assert not at.exception
+    assert MemoryStore(tmp_path).records == [
+        MemoryRecord(id=1, title="Rapor yaz", how_started="Önce başlıkları yazdım.", helpful=helpful)
+    ]
