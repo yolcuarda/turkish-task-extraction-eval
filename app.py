@@ -15,7 +15,7 @@ from planner.ranking import rank_tasks
 from planner.schemas import MemoryRecord
 from planner.ui_rows import assign_ids, missing_refs, remove_task, rows_to_tasks, tasks_to_rows
 
-MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn sürebilir"
+MODEL_SPINNER = "Model çalışıyor… ilk çağrıda yükleme 1-2 dakika sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
 
 
