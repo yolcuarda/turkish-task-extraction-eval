@@ -1,0 +1,28 @@
+from datetime import date
+
+import pytest
+
+import planner.guide
+from planner.guide import generate_guide
+from planner.llm import load_prompt
+from planner.schemas import RankedTask
+
+TASK = RankedTask(
+    id=1, title="Kileri düzenle", deadline_text=None, importance=2, effort="S", source_text="kileri düzenle",
+    deadline=None, deadline_status="none", rank=1, label="now", score=0.5, effective_score=0.5, overdue=False, reason="",
+)
+USER_V1 = "title: Kileri düzenle\nsource_text: kileri düzenle\ndeadline: none\neffort: S"
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+    monkeypatch.setattr(planner.guide, "call_structured", lambda messages, schema, **kw: calls.append((messages, kw)))
+    return calls
+
+
+def test_guide_sends_the_v1_request(sent):
+    generate_guide(TASK, date(2026, 12, 3))
+    messages, kw = sent[0]
+    assert [m["content"] for m in messages] == [load_prompt("guide_v1"), USER_V1]
+    assert kw["prompt_version"] == "guide_v1"
