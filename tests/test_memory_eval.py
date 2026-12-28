@@ -6,6 +6,7 @@ from eval.run_memory_eval import (
     e5_search,
     evaluate,
     evaluate_words,
+    floor_report,
     group_queries,
     hit_at_k,
     recall_at_k,
@@ -98,3 +99,21 @@ def test_interval_is_exact_when_every_query_gains_the_same():
 def test_interval_resamples_groups_not_queries():
     low, high = diff_interval([1, 1, 0], [0, 0, 0], [[0, 1], [2]])
     assert (low, high) == (0, 1)
+
+
+def test_floor_is_the_lowest_correct_score_in_the_top_k():
+    def embed(texts, prefix):
+        table = {"a": [1, 0], "b": [0, 1], "r1": [0.9, 0.2], "r2": [0.8, 0.7], "r3": [0.1, 0.3]}
+        return np.array([table[t] for t in texts], dtype=float)
+
+    records = [record(1, "r1"), record(2, "r2"), record(3, "r3")]
+    report = floor_report(records, [query(1, "a", [1, 3]), query(2, "b", [2])], 2, embed)
+    assert report == {
+        "min_score": 0.7,
+        "correct_in_top_k": 2,
+        "unrelated_in_top_k": 2,
+        "unrelated_in_top_k_kept": 1,
+        "all_unrelated_dropped": 0.667,
+        "all_correct": 3,
+        "all_correct_kept": 2,
+    }

@@ -84,5 +84,14 @@
       -0.198,
       0.219
     ]
+  },
+  "score_floor": {
+    "min_score": 0.8285,
+    "correct_in_top_k": 12,
+    "unrelated_in_top_k": 48,
+    "unrelated_in_top_k_kept": 36,
+    "all_unrelated_dropped": 0.904,
+    "all_correct": 32,
+    "all_correct_kept": 19
   }
 }

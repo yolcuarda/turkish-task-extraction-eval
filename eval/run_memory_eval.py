@@ -1,4 +1,5 @@
 import json
+import math
 import random
 from collections.abc import Callable
 from pathlib import Path
@@ -104,9 +105,28 @@ def diff_interval(a: list[float], b: list[float], groups: list[list[int]]) -> tu
     return float(low), float(high)
 
 
+def floor_report(records: list[MemoryRecord], queries: list[MemoryQuery], k: int, embed: Embed = e5) -> dict[str, float]:
+    scores = embed([q.title for q in queries], "query: ") @ embed([r.title for r in records], "passage: ").T
+    relevant = np.array([[r.id in q.relevant for r in records] for q in queries])
+    top = np.zeros_like(relevant)
+    np.put_along_axis(top, np.argsort(-scores, axis=1, kind="stable")[:, :k], True, axis=1)
+    floor = math.floor(scores[top & relevant].min() * 10_000) / 10_000
+    kept = scores >= floor
+    return {
+        "min_score": floor,
+        "correct_in_top_k": int((top & relevant).sum()),
+        "unrelated_in_top_k": int((top & ~relevant).sum()),
+        "unrelated_in_top_k_kept": int((top & ~relevant & kept).sum()),
+        "all_unrelated_dropped": round(float((~kept)[~relevant].mean()), 3),
+        "all_correct": int(relevant.sum()),
+        "all_correct_kept": int((relevant & kept).sum()),
+    }
+
+
 def main() -> None:
     records = read_jsonl("records.jsonl", MemoryRecord)
-    dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev" and q.relevant]
+    all_dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev"]
+    dev = [q for q in all_dev if q.relevant]
     rows = {f"word overlap, {t}": evaluate_words(records, text, dev) for t, text in TEXTS.items()}
     rows |= {
         f"e5 {p}, {t}": evaluate(e5_search(records, text, prefix), dev)
@@ -121,11 +141,9 @@ def main() -> None:
         "split": "dev", "queries": len(dev), "groups": len(groups), "records": len(records),
         "embed_model": settings.eval.embed_model, "seed": SEED, "shuffles": SHUFFLES, "resamples": RESAMPLES,
     }
-    out = MEMORY / "dev_results.json"
-    out.write_text(
-        json.dumps({"config": config, "means": means, "recall@3_minus_word_overlap_title_95ci": intervals}, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    floor = floor_report(records, all_dev, settings.memory.top_k)
+    results = {"config": config, "means": means, "recall@3_minus_word_overlap_title_95ci": intervals, "score_floor": floor}
+    (MEMORY / "dev_results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     base_means = means["word overlap, title"]
     print(config)
     print("| search | " + " | ".join(base_means) + " | recall@3 diff, 95% CI |")
@@ -133,6 +151,7 @@ def main() -> None:
     for name, row in means.items():
         low, high = intervals[name]
         print(f"| {name} | " + " | ".join(f"{v:.2f}" for v in row.values()) + f" | {low:+.2f} to {high:+.2f} |")
+    print(floor)
 
 
 if __name__ == "__main__":
