@@ -203,3 +203,11 @@ def test_guide_is_rebuilt_only_after_a_new_record(server, guide_past, monkeypatc
     at = click_guide(at)
     assert not at.exception
     assert guide_past == [[], [1]]
+
+
+def test_unrelated_memory_gives_the_guide_no_past_tasks(server, guide_past, monkeypatch, tmp_path):
+    monkeypatch.setattr(planner.embed, "_model", FakeModel())
+    MemoryStore(tmp_path).add(MemoryRecord(id=1, title="Çiçekleri sula", how_started="x", helpful=True))
+    at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
+    assert not at.exception
+    assert guide_past == [[]]
