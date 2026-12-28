@@ -42,6 +42,10 @@ class LoggingConfig(BaseModel):
     path: Path
 
 
+class MemoryConfig(BaseModel):
+    path: Path
+
+
 class EvalConfig(BaseModel):
     embed_model: str
     match_threshold: float
@@ -67,6 +71,7 @@ class Settings(BaseModel):
     ollama: OllamaConfig
     scoring: ScoringConfig
     logging: LoggingConfig
+    memory: MemoryConfig
     eval: EvalConfig
     judge: JudgeConfig
     profiles: dict[str, ProfileConfig] = {}
@@ -81,8 +86,8 @@ class Settings(BaseModel):
 def load_settings(path: Path = ROOT / "config.toml") -> Settings:
     with path.open("rb") as f:
         s = Settings.model_validate(tomllib.load(f))
-    if not s.logging.path.is_absolute():
-        s.logging.path = ROOT / s.logging.path
+    s.logging.path = ROOT / s.logging.path
+    s.memory.path = ROOT / s.memory.path
     return s
 
 

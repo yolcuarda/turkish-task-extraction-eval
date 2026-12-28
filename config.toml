@@ -19,6 +19,9 @@ effort_days = { S = 0.1, M = 0.5, L = 1.5 }
 [logging]
 path = "logs/llm_calls.jsonl"
 
+[memory]
+path = "data/personal"
+
 [eval]
 embed_model = "intfloat/multilingual-e5-base"
 match_threshold = 0.895
