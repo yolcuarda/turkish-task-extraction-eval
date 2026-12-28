@@ -87,3 +87,11 @@ def test_broken_file_raises_instead_of_starting_empty(tmp_path, embed):
     (tmp_path / "records.json").write_text('[{"id": 1', encoding="utf-8")
     with pytest.raises(ValidationError):
         MemoryStore(tmp_path, embed)
+
+
+def test_next_id_follows_the_largest_id(tmp_path, embed):
+    s = MemoryStore(tmp_path, embed)
+    assert s.next_id == 1
+    s.add(record(7, "Banyoyu temizle"))
+    s.add(record(3, "Anneme hediye al"))
+    assert s.next_id == 8

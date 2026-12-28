@@ -18,6 +18,10 @@ class MemoryStore:
         self._vectors: list[np.ndarray] = []
         self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
 
+    @property
+    def next_id(self) -> int:
+        return max((r.id for r in self.records), default=0) + 1
+
     def add(self, record: MemoryRecord) -> None:
         if any(r.id == record.id for r in self.records):
             raise ValueError(f"id zaten var: {record.id}")
