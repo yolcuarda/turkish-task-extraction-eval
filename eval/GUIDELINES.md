@@ -189,3 +189,6 @@ Bu örnekte kullanılan kurallar:
 - `guide_v2` örnekleri bu kayıtlardan ve sorgulardan seçilmez.
 - Rehbere en benzer 3 kayıt verilir (`[memory] top_k`). Sayı, rehber çıktıları görülmeden sabitlendi. Dev'de ilk 3'e gelen 48 kayıttan 12'si doğru olduğu için `guide_v2` ilgisiz kaydı yok saymayı söyler. Benzerlik puanı modele verilmez. 👎 kayıtlar "bu başlangıç işe yaramadı" bilgisiyle verilir.
 - `guide_v2` = `guide_v1` + hafıza kuralları; hafıza boşsa `guide_v1` aynen çalışır.
+- `guide_v2` metni yalnızca 20 dev sorgusunda, `gemma3:4b` ile seçildi. İki sayı gözle, tek kişiyle, yalnızca ilk adıma bakılarak sayıldı. Sızıntı: ilgisiz kayıttan gelen ilk adım (20 sorguda). Kullanma: doğru kaydın yöntemini alan ilk adım (ilk 3'te doğru kaydı olan 11 sorguda).
+- Denenen üç metnin sızıntı / kullanma sayısı: 4 / 6, 2 / 3, 3 / 4. Üçüncüde kayıtların üstündeki başlık satırı da değişti. Seçim kuralı ilk iki çıktı görüldükten sonra, üçüncüden önce kondu: en az sızıntı, eşitlikte daha çok kullanma. İkinci metin seçildi; farklar küçük.
+- Seçilen metin, sızıntı / kullanma: `gemma3:4b` 2 / 3, `qwen2.5:7b` 4 / 6, `gpt-oss-120b` 1 / 10. Hafızasız `guide_v1` üç modelde de 0 / 0. Asıl karşılaştırma judge ile yapılacak.
