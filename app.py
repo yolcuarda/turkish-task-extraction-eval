@@ -9,6 +9,7 @@ from planner.dates import resolve_tasks
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
 from planner.llm import LLMError, LLMOutputError, LLMTooLongError
+from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
 from planner.ui_rows import assign_ids, missing_refs, rows_to_tasks, tasks_to_rows
@@ -19,6 +20,16 @@ MODEL_SPINNER = "Model çalışıyor… ilk çağrıda model yüklemesi 50 sn s�
 @st.cache_resource
 def start_ollama() -> bool:
     return ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+
+
+@st.cache_resource
+def open_memory() -> MemoryStore:
+    return MemoryStore(settings.memory.path)
+
+
+def guide_with_memory(task, today):
+    past = [r for r, _ in open_memory().search(task.title, settings.memory.top_k)]
+    return generate_guide(task, today, past)
 
 
 def show_llm_error(exc: LLMError) -> None:
@@ -141,7 +152,7 @@ def main() -> None:
             st.caption(f"Son tarih: {shown}{mark} · {t.reason}")
             key = task_key(t)
             if st.button("Rehber", key=f"guide_{key}") and key not in guides:
-                guide = call_model(generate_guide, t, today)
+                guide = call_model(guide_with_memory, t, today)
                 if guide is not None:
                     guides[key] = guide
             if key in guides:

@@ -1,14 +1,18 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+import planner.embed
 import planner.extract
+import planner.guide
 import planner.ollama_server
 from planner.config import settings
+from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable
-from planner.schemas import Extraction, Task
+from planner.schemas import Extraction, Guide, MemoryRecord, Task
 
 APP = str(Path(__file__).parent.parent / "app.py")
 TASK = Task(id=1, title="Rapor yaz", deadline_text=None, importance=2, effort="M", source_text="rapor yaz")
@@ -30,6 +34,23 @@ def server(monkeypatch, tmp_path):
     monkeypatch.setattr(settings.memory, "path", tmp_path)
     yield state
     st.cache_resource.clear()
+
+
+@pytest.fixture
+def guide_past(monkeypatch):
+    seen = []
+
+    def generate(task, today, past):
+        seen.append([r.id for r in past])
+        return Guide(first_step="Belgeyi aç", steps=["a", "b", "c"])
+
+    monkeypatch.setattr(planner.guide, "generate_guide", generate)
+    return seen
+
+
+def click_guide(at):
+    next(b for b in at.button if b.label == "Rehber").click()
+    return at.run(timeout=30)
 
 
 def parse(at, dump="rapor yaz"):
@@ -94,3 +115,19 @@ def test_no_tasks_still_explains_itself(server, monkeypatch):
     at = parse(AppTest.from_file(APP).run(timeout=30), "Selam. Nasılsın?")
     assert not at.exception
     assert "Selam." in at.info[0].value and "Nasılsın?" in at.info[0].value
+
+
+class FakeModel:
+    def encode(self, texts, **kwargs):
+        return np.array([[1.0, 0.0] if "rapor" in t.lower() else [0.0, 1.0] for t in texts])
+
+
+def test_guide_gets_the_most_similar_past_tasks_first(server, guide_past, monkeypatch, tmp_path):
+    monkeypatch.setattr(planner.embed, "_model", FakeModel())
+    store = MemoryStore(tmp_path)
+    for id, title in enumerate(["Çiçekleri sula", "Bisikleti sat", "Halıyı yıka", "Rapor taslağı çıkar"], 1):
+        store.add(MemoryRecord(id=id, title=title, how_started="x", helpful=True))
+    at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
+    assert not at.exception
+    assert guide_past == [[4, 1, 2]]
+    assert any("Belgeyi aç" in s.value for s in at.success)
