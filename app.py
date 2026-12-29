@@ -1,13 +1,14 @@
 import hashlib
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from datetime import date
 
 import pandas as pd
 import streamlit as st
 
+from planner import extract
 from planner.config import settings
 from planner.coverage import check_coverage
 from planner.dates import resolve_tasks
-from planner.extract import extract_tasks
 from planner.guide import generate_guide
 from planner.llm import LLMError, LLMOutputError, LLMTooLongError
 from planner.memory import MemoryStore, MemoryUnavailable
@@ -55,22 +56,29 @@ def guide_with_memory(task, today):
     return generate_guide(task, today, past), known
 
 
-def show_llm_error(exc: LLMError) -> None:
-    st.error(f"Model hatası: {exc}")
+def show_error(exc: BaseException) -> None:
+    if isinstance(exc, OllamaUnavailable):
+        st.error(str(exc))
+    elif isinstance(exc, LLMError):
+        st.error(f"Model hatası: {exc}")
+    else:
+        st.exception(exc)
     if isinstance(exc, LLMOutputError) and not isinstance(exc, LLMTooLongError):
         with st.expander("Modelin ham çıktısı"):
             st.code(exc.raw)
 
 
+def with_ollama(fn, *args):
+    ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
+    return fn(*args)
+
+
 def call_model(fn, *args):
     try:
         with st.spinner(MODEL_SPINNER):
-            ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
-            return fn(*args)
-    except OllamaUnavailable as exc:
-        st.error(str(exc))
-    except LLMError as exc:
-        show_llm_error(exc)
+            return with_ollama(fn, *args)
+    except (OllamaUnavailable, LLMError) as exc:
+        show_error(exc)
     return None
 
 
@@ -81,6 +89,40 @@ def show_coverage(no_task: list[str], one_of_two: list[str]) -> None:
     ):
         if sentences:
             st.info("\n".join([message, "", *(f"- {s}" for s in sentences)]))
+
+
+def show_result(dump: str, error: BaseException | None, tasks: list) -> None:
+    if error:
+        show_error(error)
+    else:
+        show_coverage(*check_coverage(dump, tasks))
+    title = "Listeye eklenemeyen metin" if error else f"Son metinden {len(tasks)} iş eklendi"
+    with st.expander(title, expanded=error is not None):
+        st.code(dump, language=None, wrap_lines=True)
+
+
+def queue_dump() -> None:
+    dump, jobs, results = (st.session_state[k] for k in ("dump", "jobs", "results"))
+    if dump.strip() and dump not in [text for text, _ in jobs]:
+        if not jobs:
+            results.clear()
+        jobs.append((dump, ThreadPoolExecutor(1).submit(with_ollama, extract.extract_tasks, dump)))
+    st.session_state["dump"] = ""
+
+
+def finish_job(rows: list[dict], jobs: list[tuple[str, Future]], results: list[tuple]) -> None:
+    dump, job = jobs[0]
+    with st.spinner(MODEL_SPINNER):
+        wait([job])
+    error = job.exception()
+    tasks = [] if error else job.result().tasks
+    if not error:
+        st.session_state["rows"] = append_tasks(rows, tasks)
+    jobs.pop(0)
+    results.append((dump, error, tasks))
+    if not error:
+        st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+    st.rerun()
 
 
 def task_key(task) -> str:
@@ -142,7 +184,7 @@ def show_list(today: date) -> list[dict]:
         with st.popover("Listeyi temizle"):
             if st.button("Bütün işleri sil"):
                 del st.session_state["rows"]
-                st.session_state.pop("coverage", None)
+                st.session_state["results"].clear()
                 st.rerun()
 
     try:
@@ -202,23 +244,20 @@ def main() -> None:
         st.error(str(exc))
         st.stop()
 
-    dump = st.text_area("Aklındaki her şeyi yaz", height=200)
-    extraction = None
-    if st.button("Ayrıştır"):
-        if not dump.strip():
+    jobs = st.session_state.setdefault("jobs", [])
+    results = st.session_state.setdefault("results", [])
+    with st.form("dump_form", border=False):
+        st.text_area("Aklındaki her şeyi yaz", height=200, key="dump")
+        if st.form_submit_button("Ayrıştır", on_click=queue_dump) and not jobs:
             st.warning("Önce aklındakileri yaz.")
-        else:
-            extraction = call_model(extract_tasks, dump)
 
-    rows = []
-    if "rows" in st.session_state:
-        show_coverage(*st.session_state.get("coverage", ([], [])))
-        rows = show_list(today)
-    if extraction is not None:
-        st.session_state["rows"] = append_tasks(rows, extraction.tasks)
-        st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
-        st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
-        st.rerun()
+    status = st.container()
+    for result in results:
+        show_result(*result)
+    rows = show_list(today) if "rows" in st.session_state else []
+    if jobs:
+        with status:
+            finish_job(rows, jobs, results)
 
 
 main()

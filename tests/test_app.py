@@ -1,4 +1,6 @@
+from concurrent.futures import Future
 from pathlib import Path
+from threading import Timer
 
 import numpy as np
 import pytest
@@ -10,6 +12,7 @@ import planner.extract
 import planner.guide
 import planner.ollama_server
 from planner.config import settings
+from planner.llm import LLMTooLongError
 from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable
 from planner.schemas import Extraction, Guide, MemoryRecord, Task
@@ -294,3 +297,79 @@ def test_list_is_emptied_only_by_its_own_button(server):
     assert not at.exception and not at.info
     assert "rows" not in at.session_state
     assert [r["id"] for r in parse(at).session_state["rows"]] == [1]
+
+
+def test_extraction_left_by_an_interrupted_run_is_still_added(server):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    job = Future()
+    at.session_state["jobs"] = [("çay al", job)]
+    Timer(0.3, job.set_result, [Extraction(tasks=[TASK.model_copy(update={"title": "Çay al"})])]).start()
+    at.run(timeout=30)
+    assert not at.exception
+    assert [(r["id"], r["title"]) for r in at.session_state["rows"]] == [(1, "Rapor yaz"), (2, "Çay al")]
+    assert at.session_state["jobs"] == []
+    at.run(timeout=30)
+    assert len(at.session_state["rows"]) == 2
+
+
+def test_text_and_reason_stay_visible_after_a_failed_extraction(server, monkeypatch):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+
+    def too_long(dump):
+        raise LLMTooLongError("Metin çok uzun", "")
+
+    monkeypatch.setattr(planner.extract, "extract_tasks", too_long)
+    at = parse(at, "çok uzun bir metin")
+    for _ in range(2):
+        assert not at.exception
+        assert ["Metin çok uzun" in e.value for e in at.error] == [True]
+        assert [c.value for c in at.code] == ["çok uzun bir metin"]
+        assert [r["title"] for r in at.session_state["rows"]] == ["Rapor yaz"]
+        at.run(timeout=30)
+
+
+def test_unexpected_extraction_error_is_shown_and_the_next_text_still_works(server, monkeypatch):
+    def broken(dump):
+        raise RuntimeError("beklenmedik")
+
+    works = planner.extract.extract_tasks
+    monkeypatch.setattr(planner.extract, "extract_tasks", broken)
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    assert ["beklenmedik" in e.value for e in at.exception] == [True]
+    monkeypatch.setattr(planner.extract, "extract_tasks", works)
+    at = parse(at)
+    assert not at.exception and len(at.session_state["rows"]) == 1
+
+
+def test_box_is_emptied_only_after_its_text_is_queued(server, monkeypatch):
+    seen = []
+
+    def extract(dump):
+        seen.append(dump)
+        return Extraction(tasks=[TASK])
+
+    monkeypatch.setattr(planner.extract, "extract_tasks", extract)
+    at = parse(AppTest.from_file(APP).run(timeout=30), "rapor yaz")
+    assert seen == ["rapor yaz"] and at.text_area[0].value == ""
+    assert [c.value for c in at.code] == ["rapor yaz"]
+
+
+def test_same_text_sent_again_while_waiting_is_added_once(server):
+    at = AppTest.from_file(APP).run(timeout=30)
+    job = Future()
+    at.session_state["jobs"] = [("rapor yaz", job)]
+    Timer(0.5, job.set_result, [Extraction(tasks=[TASK])]).start()
+    at = parse(at, "rapor yaz")
+    assert not at.exception and not at.warning
+    assert [r["id"] for r in at.session_state["rows"]] == [1]
+
+
+def test_task_finished_while_waiting_stays_finished(server, tmp_path):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    job = Future()
+    at.session_state["jobs"] = [("çay al", job)]
+    Timer(0.5, job.set_result, [Extraction(tasks=[TASK.model_copy(update={"title": "Çay al"})])]).start()
+    finish(at, "Önce başlıkları yazdım.", "👍 Evet")
+    assert not at.exception
+    assert [r["title"] for r in at.session_state["rows"]] == ["Çay al"]
+    assert [r.title for r in MemoryStore(tmp_path).records] == ["Rapor yaz"]
