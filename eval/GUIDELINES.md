@@ -197,3 +197,15 @@ Bu örnekte kullanılan kurallar:
 - Tutulan doğru / geçen ilgisiz: süzgeçsiz 12 / 106, A 12 / 38, B 6 / 3 ve 5 / 11, A+B 6 / 3 ve 5 / 8. Yalnızca A kuralı geçti ve seçildi (`[memory] min_score`).
 - Sınır = ilk 3'e giren doğru kayıtların en düşük puanı (0,8285), bu yüzden A'nın 12/12'si tanım gereğidir. Sorgu grupları sırayla dışarıda bırakılınca 11/12 kalıyor. Sınır 32 doğru çiftin 19'unu tutar. Komut: `python -m eval.run_memory_eval`; embedding modeli değişirse yeniden ölçülür.
 - Sınırdan sonra (`gemma3:4b`, aynı sayım): tek kayıtla sızıntı 21/58'den 0/58'e indi; 60 kayıtla ölçülebilir fark yok (sızıntı 2/20, önce de 2/20). Sınır 20 işin 7'sinde modele giden kayıtları değiştirdi; girdisi aynı kalan 13 işin 5'inde de ilk adım değişti, yani küçük farklar koşudan koşuya oynamadır. Hafıza büyüdükçe sınır zayıflar: iş başına giden ilgisiz kayıt 1, 10, 20 ve 60 kayıtlı hafızada 0,09, 0,89, 1,36 ve 1,80 (sınırsız 0,97, 2,80, 2,66 ve 2,40). Tek kayıtlı durumlar süzgeç seçiminde de kullanıldığı için 0/58 iyimserdir.
+
+
+## 12. M4 test protokolü (test setine bakılmadan yazıldı, 2026-12-29)
+
+- **Arama.** `e5` (`query:`/`passage:`, yalnızca başlık, puan sınırı yok) ile eşit puanları ortalanmış kelime örtüşmesi, 33 cevaplı test sorgusunda bir kez karşılaştırılır. İddia yalnızca recall@3 üzerinden kurulur; recall@1/5 ve hit@k bilgi içindir. Puan sınırının test'te kaç doğru ve kaç ilgisiz kaydı elediği ayrıca yazılır; sınır test'ten yeniden hesaplanmaz.
+- **Rehber.** 40 test işinin hepsi için iki rehber: hafızasız (`guide_v1`) ve uygulamadaki hafıza yolu (60 kayıt, `top_k`, `min_score`, kayıt geçerse `guide_v2`). İki kol aynı oturumda, iş iş art arda üretilir. Cevapsız 7 iş de dahildir, çünkü hafıza orada yalnızca zarar verebilir.
+- Hiçbir kayıt sınırı geçmezse iki kola aynı istek gider; tek rehber üretilir ve iki kola da yazılır. Üretimi başarısız olan iş iki koldan da çıkarılır ve sayısı yazılır.
+- **Modeller.** Ana sonuç `gemma3:4b` (uygulamanın modeli). `gpt-oss-120b` ikincildir: daha güçlü bir model hafızayı kullanabiliyor mu?
+- **Puanlama.** `judge_v1`, değiştirilmeden, hangi kolun hafızalı olduğunu bilmeden. Ana sayı `relevance` farkı: ilgisiz kayıt sızarsa ilk bozulması beklenen not budur ve insanla uyumu 0,69'dur. İlk adım, tutarlılık ve uydurma ayrı ayrı, bilgi için yazılır. Üç notun ortalaması kullanılmaz, çünkü somut ama ilgisiz bir ilk adım kötü uyumu gizleyebilir.
+- Uydurma bulunan öğelerin kaçının verilen kayıtlarla ortak kelime taşıdığı sayılır; aynı sayım hafızasız kolda da yapılır, çünkü eşleşme tesadüfen de olabilir.
+- **İddia kuralı.** "Daha iyi" ya da "daha kötü" yalnızca %95 güven aralığı 0'ı dışarıda bırakırsa yazılır; yoksa "ölçülebilir fark yok" yazılır. Aralık sorgu grupları üzerinden bootstrap ile hesaplanır.
+- **Baştan bilinen sınırlar.** Judge hafızayı görmez, kişisel yararı ölçemez. `relevance` notu çoğu rehberde zaten 3, bu yüzden bozulmayı görmek iyileşmeyi görmekten kolaydır. Test'te 10 cevaplı grup var ve en büyüğü 12 sorgu.
