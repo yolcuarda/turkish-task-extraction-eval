@@ -30,9 +30,7 @@ def open_memory() -> MemoryStore:
 
 
 def guide_with_memory(task, today):
-    found = open_memory().search(task.title, settings.memory.top_k, settings.memory.min_score)
-    past = [r for r, _ in found]
-    return generate_guide(task, today, past)
+    return generate_guide(task, today, open_memory().similar(task.title))
 
 
 def show_llm_error(exc: LLMError) -> None:

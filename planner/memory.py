@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from pydantic import TypeAdapter
 
+from planner.config import settings
 from planner.embed import embed as e5
 from planner.schemas import MemoryRecord
 
@@ -31,6 +32,9 @@ class MemoryStore:
         tmp.write_bytes(RECORDS.dump_json(records, indent=2))
         tmp.replace(self._path)
         self.records = records
+
+    def similar(self, title: str) -> list[MemoryRecord]:
+        return [r for r, _ in self.search(title, settings.memory.top_k, settings.memory.min_score)]
 
     def search(self, query: str, k: int, min_score: float = -1.0) -> list[tuple[MemoryRecord, float]]:
         if not self.records:
