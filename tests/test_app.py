@@ -249,3 +249,8 @@ def test_guide_carries_a_warning_that_a_model_wrote_it(server, guide_past):
     assert not [c for c in at.caption if "model yazdı" in c.value]
     at = click_guide(at)
     assert len([c for c in at.caption if "model yazdı" in c.value]) == 1
+
+
+def test_start_note_is_short_enough_for_three_of_them_in_the_prompt(server):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    assert at.text_area[1].max_chars == 500
