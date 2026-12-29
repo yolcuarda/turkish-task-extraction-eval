@@ -86,6 +86,7 @@ def show_guide(guide) -> None:
         st.markdown(f"{n}. {step}")
     if guide.missing_info:
         st.info("Eksik bilgi: " + "; ".join(guide.missing_info))
+    st.caption("Bu rehberi model yazdı, yanlış olabilir. Uygulamadan önce kontrol et.")
 
 
 def save_finished(task, key: str) -> bool:

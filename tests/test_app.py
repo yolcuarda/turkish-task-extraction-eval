@@ -242,3 +242,10 @@ def test_guide_without_the_embedding_model_is_rebuilt_once_the_model_loads(serve
     monkeypatch.setattr(planner.embed, "_model", FakeModel())
     at = click_guide(at)
     assert guide_past == [[], [1]] and not at.warning
+
+
+def test_guide_carries_a_warning_that_a_model_wrote_it(server, guide_past):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    assert not [c for c in at.caption if "model yazdı" in c.value]
+    at = click_guide(at)
+    assert len([c for c in at.caption if "model yazdı" in c.value]) == 1
