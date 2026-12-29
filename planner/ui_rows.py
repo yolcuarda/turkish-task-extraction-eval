@@ -33,10 +33,15 @@ def to_int(value) -> int | None:
         return None
 
 
-def assign_ids(rows: list[dict]) -> tuple[list[dict], bool]:
+def last_id(rows: list[dict]) -> int:
     taken = [to_int(r.get("id")) or 0 for r in rows]
     referenced = [d for r in rows for d in parse_ids(r.get("depends_on"))]
-    next_id = max(taken + referenced, default=0) + 1
+    return max(taken + referenced, default=0)
+
+
+def assign_ids(rows: list[dict]) -> tuple[list[dict], bool]:
+    taken = [to_int(r.get("id")) or 0 for r in rows]
+    next_id = last_id(rows) + 1
     used: set[int] = set()
     out = []
     changed = False
@@ -105,3 +110,11 @@ def tasks_to_rows(tasks: list[Task]) -> list[dict]:
         }
         for t in tasks
     ]
+
+
+def append_tasks(rows: list[dict], tasks: list[Task]) -> list[dict]:
+    rows = assign_ids(rows)[0]
+    shift = last_id(rows)
+    return rows + tasks_to_rows(
+        [t.model_copy(update={"id": t.id + shift, "depends_on": [d + shift for d in t.depends_on]}) for t in tasks]
+    )

@@ -5,7 +5,8 @@ import pytest
 from planner.config import settings
 from planner.dates import resolve_tasks
 from planner.ranking import rank_tasks
-from planner.ui_rows import assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks
+from planner.schemas import Task
+from planner.ui_rows import append_tasks, assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks
 
 TODAY = date(2026, 12, 3)
 
@@ -91,3 +92,21 @@ def test_date_left_in_the_sentence_is_reported_until_it_is_filled_in():
     assert missing_dates(rows_to_tasks([lost]), TODAY) == [("Faturayı öde", "öbür gün faturayı ödemem lazım")]
     assert missing_dates(rows_to_tasks([lost | {"deadline_text": "öbür gün"}]), TODAY) == []
     assert missing_dates(rows_to_tasks([row(source_text="bir ara markete git"), row(id=2, source_text="")]), TODAY) == []
+
+
+def test_new_tasks_are_added_below_with_their_own_dependencies():
+    old = [row(id=1), row(id=3, title="b", depends_on="1, 7"), row(id=None, title="c", source_text="")]
+    new = [
+        Task(id=1, title="d", deadline_text="yarın", importance=3, effort="S", source_text="d"),
+        Task(id=2, title="e", deadline_text=None, importance=1, effort="L", depends_on=[1], source_text="e"),
+    ]
+    rows = append_tasks(old, new)
+    assert [(r["id"], r["title"], r["depends_on"]) for r in rows] == [
+        (1, "a", ""),
+        (3, "b", "1, 7"),
+        (8, "c", ""),
+        (9, "d", ""),
+        (10, "e", "9"),
+    ]
+    assert missing_refs(rows_to_tasks(rows)) == [("b", 7)]
+    assert append_tasks([], new)[1]["depends_on"] == "1"
