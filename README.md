@@ -34,6 +34,8 @@ The first guide after you save a finished task downloads the embedding model for
 uv run streamlit run app.py
 ```
 
+The task list is saved on your machine as plain text in `data/personal/list.json` (gitignored) after every change, and it comes back when you reopen the page. A date the app understands is saved as a calendar date, so "yarın" (tomorrow) does not move from day to day.
+
 ## Tests
 
 ```
