@@ -71,6 +71,28 @@ def test_record_added_after_search_is_found_and_only_it_is_embedded(store, embed
     assert embed.calls[0] == ("passage: ", ["Anneme hediye al"])
 
 
+def test_second_search_during_the_first_embedding_keeps_vectors_and_records_aligned(tmp_path, embed):
+    results = []
+
+    def interrupted(texts, prefix):
+        if prefix == "passage: " and not results:
+            results.append(None)
+            results[0] = s.search("Anneme hediye al", 3)
+        return embed(texts, prefix)
+
+    s = MemoryStore(tmp_path, interrupted)
+    s.add(record(1, "Spor ayakkabı al"))
+    s.add(record(2, "Ofis sandalyesi sipariş et"))
+    results.append(s.search("Anneme hediye al", 3))
+    s.add(record(3, "Banyoyu temizle"))
+    results.append(s.search("Anneme hediye al", 3))
+    assert [[(r.id, round(score, 2)) for r, score in found] for found in results] == [
+        [(1, 1.0), (2, 0.96)],
+        [(1, 1.0), (2, 0.96)],
+        [(1, 1.0), (2, 0.96), (3, 0.6)],
+    ]
+
+
 def test_records_survive_restart(store, tmp_path, embed):
     reopened = MemoryStore(tmp_path / "personal", embed)
     assert reopened.records == store.records

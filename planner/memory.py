@@ -37,11 +37,13 @@ class MemoryStore:
         return [r for r, _ in self.search(title, settings.memory.top_k, settings.memory.min_score)]
 
     def search(self, query: str, k: int, min_score: float = -1.0) -> list[tuple[MemoryRecord, float]]:
-        if not self.records:
+        vectors = self._vectors
+        records = self.records
+        if not records:
             return []
-        new = self.records[len(self._vectors) :]
+        new = records[len(vectors) :]
         if new:
-            self._vectors.extend(self._embed([r.title for r in new], "passage: "))
-        scores = np.stack(self._vectors) @ self._embed([query], "query: ")[0]
+            vectors = self._vectors = [*vectors, *self._embed([r.title for r in new], "passage: ")]
+        scores = np.stack(vectors) @ self._embed([query], "query: ")[0]
         best = np.argsort(-scores, kind="stable")[:k]
-        return [(self.records[i], float(scores[i])) for i in best if scores[i] >= min_score]
+        return [(records[i], float(scores[i])) for i in best if scores[i] >= min_score]
