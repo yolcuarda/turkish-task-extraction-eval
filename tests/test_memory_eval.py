@@ -5,6 +5,7 @@ import pytest
 
 from eval.run_memory_eval import (
     MEMORY,
+    compare,
     diff_interval,
     e5_search,
     evaluate,
@@ -137,3 +138,12 @@ def test_config_uses_the_measured_floor_of_the_current_embedder():
 def test_given_floor_is_applied_and_not_measured_again():
     report = floor_report(FLOOR_RECORDS, FLOOR_QUERIES, 2, floor_embed, floor=0.8)
     assert (report["min_score"], report["correct_in_top_k"], report["correct_in_top_k_kept"]) == (0.8, 2, 1)
+
+
+@pytest.mark.parametrize(("split", "count"), [("dev", 6), ("test", 2)])
+def test_only_the_chosen_search_is_run_on_the_test_split(monkeypatch, split, count):
+    monkeypatch.setattr("eval.run_memory_eval.e5_search", lambda records, text, prefix: lambda title: [38])
+    monkeypatch.setattr("eval.run_memory_eval.SHUFFLES", 1)
+    rows = compare(RECORDS, [query(1, "Kitap al", [38])], split)
+    assert len(rows) == count
+    assert {"word overlap, title", "e5 query/passage, title"} <= rows.keys()

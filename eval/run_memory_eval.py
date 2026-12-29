@@ -1,3 +1,4 @@
+import argparse
 import json
 import math
 import random
@@ -127,27 +128,39 @@ def floor_report(
     }
 
 
-def main() -> None:
-    records = read_jsonl("records.jsonl", MemoryRecord)
-    all_dev = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == "dev"]
-    dev = [q for q in all_dev if q.relevant]
-    rows = {f"word overlap, {t}": evaluate_words(records, text, dev) for t, text in TEXTS.items()}
-    rows |= {
-        f"e5 {p}, {t}": evaluate(e5_search(records, text, prefix), dev)
-        for p, prefix in PREFIXES.items()
-        for t, text in TEXTS.items()
+def compare(records: list[MemoryRecord], queries: list[MemoryQuery], split: str) -> dict[str, Scores]:
+    texts = {"title": title} if split == "test" else TEXTS
+    prefixes = {"query/passage": "passage: "} if split == "test" else PREFIXES
+    rows = {f"word overlap, {t}": evaluate_words(records, text, queries) for t, text in texts.items()}
+    return rows | {
+        f"e5 {p}, {t}": evaluate(e5_search(records, text, prefix), queries)
+        for p, prefix in prefixes.items()
+        for t, text in texts.items()
     }
-    groups = group_queries(dev)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="eval.run_memory_eval")
+    parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    split = parser.parse_args(argv).split
+    out = MEMORY / f"{split}_results.json"
+    records = read_jsonl("records.jsonl", MemoryRecord)
+    queries = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == split]
+    answered = [q for q in queries if q.relevant]
+    rows = compare(records, answered, split)
+    groups = group_queries(answered)
     base = rows["word overlap, title"]["recall@3"]
     means = {name: {m: round(mean(v), 3) for m, v in row.items()} for name, row in rows.items()}
     intervals = {name: [round(x, 3) for x in diff_interval(row["recall@3"], base, groups)] for name, row in rows.items()}
     config = {
-        "split": "dev", "queries": len(dev), "groups": len(groups), "records": len(records),
+        "split": split, "queries": len(answered), "groups": len(groups), "records": len(records),
         "embed_model": settings.eval.embed_model, "seed": SEED, "shuffles": SHUFFLES, "resamples": RESAMPLES,
     }
-    floor = floor_report(records, all_dev, settings.memory.top_k)
+    floor = floor_report(
+        records, queries, settings.memory.top_k, floor=settings.memory.min_score if split == "test" else None
+    )
     results = {"config": config, "means": means, "recall@3_minus_word_overlap_title_95ci": intervals, "score_floor": floor}
-    (MEMORY / "dev_results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     base_means = means["word overlap, title"]
     print(config)
     print("| search | " + " | ".join(base_means) + " | recall@3 diff, 95% CI |")
