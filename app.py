@@ -14,8 +14,17 @@ from planner.llm import LLMError, LLMOutputError, LLMTooLongError
 from planner.memory import MemoryStore, MemoryUnavailable
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
+from planner.saved_list import ListUnavailable, SavedList
 from planner.schemas import MemoryRecord
-from planner.ui_rows import append_tasks, assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks
+from planner.ui_rows import (
+    append_tasks,
+    assign_ids,
+    missing_dates,
+    missing_refs,
+    remove_task,
+    rows_to_tasks,
+    tasks_to_rows,
+)
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda yükleme 1-2 dakika sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
@@ -161,6 +170,31 @@ def save_finished(task, key: str) -> bool:
     return True
 
 
+def load_list(today: date) -> None:
+    saved = st.session_state.setdefault("saved_list", SavedList(settings.memory.path / "list.json"))
+    if st.session_state.get("loaded_on") == today:
+        return
+    try:
+        tasks = saved.load()
+    except ListUnavailable as exc:
+        if "rows" not in st.session_state:
+            st.error(f"Kayıtlı liste açılamadı. {exc}")
+        return
+    if tasks:
+        st.session_state["rows"] = tasks_to_rows(tasks)
+        st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+    st.session_state["loaded_on"] = today
+
+
+def save_list(tasks: list, today: date) -> bool:
+    try:
+        st.session_state["saved_list"].save(tasks, today)
+    except ListUnavailable as exc:
+        st.error(f"Bu sayfadaki değişiklikler kaydedilmiyor. {exc}")
+        return False
+    return True
+
+
 def show_list(today: date) -> list[dict]:
     if "saved" in st.session_state:
         st.toast(f"Kaydedildi: {st.session_state.pop('saved')}")
@@ -182,7 +216,7 @@ def show_list(today: date) -> list[dict]:
 
     if rows:
         with st.popover("Listeyi temizle"):
-            if st.button("Bütün işleri sil"):
+            if st.button("Bütün işleri sil") and save_list([], today):
                 del st.session_state["rows"]
                 st.session_state["results"].clear()
                 st.rerun()
@@ -192,6 +226,7 @@ def show_list(today: date) -> list[dict]:
     except ValueError as exc:
         st.error(f"Tablo geçersiz: {exc}")
         return rows
+    save_list(tasks, today)
 
     missing = missing_refs(tasks)
     if missing:
@@ -254,6 +289,7 @@ def main() -> None:
     status = st.container()
     for result in results:
         show_result(*result)
+    load_list(today)
     rows = show_list(today) if "rows" in st.session_state else []
     if jobs:
         with status:

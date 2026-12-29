@@ -1,4 +1,5 @@
 from concurrent.futures import Future
+from datetime import date, timedelta
 from pathlib import Path
 from threading import Timer
 
@@ -15,6 +16,7 @@ from planner.config import settings
 from planner.llm import LLMTooLongError
 from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable
+from planner.saved_list import SavedList
 from planner.schemas import Extraction, Guide, MemoryRecord, Task
 from planner.ui_rows import tasks_to_rows
 
@@ -373,3 +375,78 @@ def test_task_finished_while_waiting_stays_finished(server, tmp_path):
     assert not at.exception
     assert [r["title"] for r in at.session_state["rows"]] == ["Çay al"]
     assert [r.title for r in MemoryStore(tmp_path).records] == ["Rapor yaz"]
+
+
+def refresh():
+    return AppTest.from_file(APP).run(timeout=30)
+
+
+def test_list_survives_a_page_refresh(server, monkeypatch):
+    tasks = [TASK, TASK.model_copy(update={"id": 2, "title": "Raporu gönder", "depends_on": [1]})]
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=tasks))
+    rows = parse(refresh()).session_state["rows"]
+    at = refresh()
+    assert not at.exception and not at.error
+    assert at.session_state["rows"] == rows and len(rows) == 2
+    assert any("Raporu gönder" in m.value for m in at.markdown)
+    assert len(parse(at).session_state["rows"]) == 4
+
+
+def test_task_finished_after_a_refresh_does_not_come_back(server, tmp_path):
+    parse(refresh())
+    at = finish(refresh(), "Önce başlıkları yazdım.", "👍 Evet")
+    assert not at.exception and not at.error
+    assert [r.title for r in MemoryStore(tmp_path).records] == ["Rapor yaz"]
+    assert "rows" not in refresh().session_state
+
+
+def test_emptied_list_does_not_come_back(server):
+    at = parse(refresh())
+    next(b for b in at.button if b.label == "Bütün işleri sil").click()
+    at.run(timeout=30)
+    assert "rows" not in at.run(timeout=30).session_state
+    assert "rows" not in refresh().session_state
+
+
+def test_list_that_cannot_be_emptied_on_disk_stays_on_screen(server, monkeypatch):
+    at = parse(refresh())
+    parse(refresh(), "çay al")
+    next(b for b in at.button if b.label == "Bütün işleri sil").click()
+    at.run(timeout=30)
+    assert not at.exception
+    assert "başka bir sekmede" in at.error[0].value
+    assert len(at.session_state["rows"]) == 1
+    assert len(refresh().session_state["rows"]) == 2
+
+
+def test_damaged_list_file_is_reported_on_every_run_and_never_overwritten(server, tmp_path):
+    file = tmp_path / "list.json"
+    file.write_text('[{"id": 1', encoding="utf-8")
+    at = refresh()
+    for _ in range(2):
+        assert not at.exception
+        assert ["list.json" in e.value for e in at.error] == [True]
+        at.run(timeout=30)
+
+    parse(at)
+    assert not at.exception
+    assert ["list.json" in e.value for e in at.error] == [True]
+    assert len(at.session_state["rows"]) == 1
+    assert file.read_text(encoding="utf-8") == '[{"id": 1'
+
+
+def test_tab_left_open_overnight_keeps_yesterdays_dates(server, monkeypatch, tmp_path):
+    task = TASK.model_copy(update={"deadline_text": "yarın"})
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=[task]))
+    at = parse(refresh())
+    assert at.session_state["rows"][0]["deadline_text"] == "yarın"
+
+    yesterday = date.today() - timedelta(days=1)
+    at.session_state["saved_list"].save([task], yesterday)
+    at.session_state["loaded_on"] = yesterday
+    version = at.session_state["editor_version"]
+    at.run(timeout=30)
+    assert not at.exception
+    assert at.session_state["rows"][0]["deadline_text"] == f"{date.today():%d.%m.%Y}"
+    assert at.session_state["editor_version"] == version + 1
+    assert SavedList(tmp_path / "list.json").load()[0].deadline_text == f"{date.today():%d.%m.%Y}"
