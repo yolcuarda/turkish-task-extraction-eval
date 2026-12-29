@@ -131,3 +131,33 @@ def test_next_id_follows_the_largest_id(tmp_path, embed):
 @pytest.mark.parametrize(("min_score", "ids"), [(0.6, [2, 1]), (0.7, [2]), (0.99, [])])
 def test_records_below_the_score_floor_are_dropped(store, min_score, ids):
     assert [r.id for r, _ in store.search("Spor ayakkabı al", 3, min_score)] == ids
+
+
+def test_two_running_apps_keep_each_others_records(tmp_path, embed):
+    first, second = MemoryStore(tmp_path, embed), MemoryStore(tmp_path, embed)
+    first.add(record(first.next_id, "Spor ayakkabı al"))
+    second.add(record(second.next_id, "Banyoyu temizle"))
+    assert [(r.id, r.title) for r in MemoryStore(tmp_path, embed).records] == [
+        (1, "Spor ayakkabı al"),
+        (2, "Banyoyu temizle"),
+    ]
+
+
+def test_record_deleted_from_the_file_stays_deleted_and_scores_stay_right(tmp_path, embed):
+    s, editor = MemoryStore(tmp_path, embed), MemoryStore(tmp_path / "edited", embed)
+    s.add(record(1, "Spor ayakkabı al"))
+    s.add(record(2, "Ofis sandalyesi sipariş et"))
+    s.search("Anneme hediye al", 3)
+    editor.add(record(2, "Ofis sandalyesi sipariş et"))
+    (tmp_path / "edited" / "records.json").replace(tmp_path / "records.json")
+    s.add(record(3, "Banyoyu temizle"))
+    assert [(r.id, round(score, 2)) for r, score in s.search("Anneme hediye al", 3)] == [(2, 0.96), (3, 0.6)]
+
+
+def test_file_damaged_while_running_is_not_overwritten(tmp_path, embed):
+    s = MemoryStore(tmp_path, embed)
+    s.add(record(1, "Spor ayakkabı al"))
+    (tmp_path / "records.json").write_text('[{"id": 1', encoding="utf-8")
+    with pytest.raises(MemoryUnavailable):
+        s.add(record(2, "Banyoyu temizle"))
+    assert (tmp_path / "records.json").read_text(encoding="utf-8") == '[{"id": 1'

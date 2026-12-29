@@ -20,20 +20,24 @@ class MemoryStore:
     def __init__(self, folder: Path, embed: Embed = e5):
         self._path = folder / "records.json"
         self._embed = embed
-        self._vectors: list[np.ndarray] = []
+        self._vectors: dict[str, np.ndarray] = {}
+        self.records = self._read()
+
+    def _read(self) -> list[MemoryRecord]:
         try:
-            self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
+            return RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
         except (OSError, ValueError) as exc:
             raise MemoryUnavailable(f"{self._path} okunamadı. Dosyayı düzelt ya da başka bir yere taşı.") from exc
 
     @property
     def next_id(self) -> int:
-        return max((r.id for r in self.records), default=0) + 1
+        return max((r.id for r in self._read()), default=0) + 1
 
     def add(self, record: MemoryRecord) -> None:
-        if any(r.id == record.id for r in self.records):
+        saved = self._read()
+        if any(r.id == record.id for r in saved):
             raise ValueError(f"id zaten var: {record.id}")
-        records = [*self.records, record]
+        records = [*saved, record]
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(".tmp")
         tmp.write_bytes(RECORDS.dump_json(records, indent=2))
@@ -47,13 +51,12 @@ class MemoryStore:
             raise MemoryUnavailable("Embedding modeli yüklenemedi. İlk kullanımda internet gerekir.") from exc
 
     def search(self, query: str, k: int, min_score: float = -1.0) -> list[tuple[MemoryRecord, float]]:
-        vectors = self._vectors
         records = self.records
         if not records:
             return []
-        new = records[len(vectors) :]
+        new = [t for t in dict.fromkeys(r.title for r in records) if t not in self._vectors]
         if new:
-            vectors = self._vectors = [*vectors, *self._embed([r.title for r in new], "passage: ")]
-        scores = np.stack(vectors) @ self._embed([query], "query: ")[0]
+            self._vectors.update(zip(new, self._embed(new, "passage: ")))
+        scores = np.stack([self._vectors[r.title] for r in records]) @ self._embed([query], "query: ")[0]
         best = np.argsort(-scores, kind="stable")[:k]
         return [(records[i], float(scores[i])) for i in best if scores[i] >= min_score]
