@@ -175,6 +175,14 @@ def resolve_deadline(text: str | None, today: date) -> date | None:
     return None
 
 
+def pin_deadlines(tasks: list[Task], today: date) -> list[Task]:
+    pinned = []
+    for task in tasks:
+        found = resolve_deadline(task.deadline_text, today)
+        pinned.append(task.model_copy(update={"deadline_text": f"{found:%d.%m.%Y}"}) if found else task)
+    return pinned
+
+
 def resolve_tasks(tasks: list[Task], today: date) -> list[ResolvedTask]:
     resolved = []
     for task in tasks:

@@ -1,9 +1,9 @@
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
-from planner.dates import resolve_deadline, resolve_tasks
+from planner.dates import pin_deadlines, resolve_deadline, resolve_tasks
 from planner.schemas import Task
 
 THURSDAY = date(2026, 12, 3)
@@ -291,3 +291,17 @@ def test_24_7_is_a_date_when_context_says_so(text):
 
 def test_new_year_phrase_with_one_digit_month():
     assert resolve_deadline("1.1 yılbaşı", THURSDAY) == date(2027, 1, 1)
+
+
+def test_pinned_deadline_is_the_same_date_on_any_later_day():
+    task = Task(id=1, title="x", deadline_text="yarın", importance=2, effort="M", source_text="x")
+    for n in range(800):
+        day = date(2026, 1, 1) + timedelta(days=n)
+        [pinned] = pin_deadlines([task], day)
+        assert resolve_deadline(pinned.deadline_text, day + timedelta(days=400)) == day + timedelta(days=1)
+
+
+@pytest.mark.parametrize("text", [None, "ayın 15'i", "en kısa zamanda"])
+def test_deadline_that_cannot_be_resolved_is_kept_as_written(text):
+    task = Task(id=1, title="x", deadline_text=text, importance=2, effort="M", source_text="x")
+    assert pin_deadlines([task], date(2026, 12, 30)) == [task]
