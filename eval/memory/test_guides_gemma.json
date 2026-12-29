@@ -1,0 +1,69 @@
+{
+  "config": {
+    "split": "test",
+    "model": "gemma3:4b",
+    "prompts": [
+      "guide_v1",
+      "guide_v2"
+    ],
+    "judge": "gemini-3.5-flash-lite",
+    "judge_prompt": "judge_v1",
+    "top_k": 3,
+    "min_score": 0.8285,
+    "records": 60,
+    "seed": 0,
+    "resamples": 10000
+  },
+  "tasks": 40,
+  "groups": 17,
+  "failed": 0,
+  "tasks_given_records": 34,
+  "scores": {
+    "relevance": {
+      "plain": 2.575,
+      "memory": 2.575,
+      "diff": 0.0,
+      "ci95": [
+        -0.16,
+        0.118
+      ]
+    },
+    "first_step_concrete": {
+      "plain": 2.175,
+      "memory": 2.225,
+      "diff": 0.05,
+      "ci95": [
+        -0.133,
+        0.176
+      ]
+    },
+    "coherence": {
+      "plain": 2.35,
+      "memory": 2.325,
+      "diff": -0.025,
+      "ci95": [
+        -0.344,
+        0.222
+      ]
+    },
+    "fabrication": {
+      "plain": 0.025,
+      "memory": 0.1,
+      "diff": 0.075,
+      "ci95": [
+        0.0,
+        0.182
+      ]
+    }
+  },
+  "fabricated": {
+    "plain": {
+      "items": 1,
+      "sharing_a_word_with_given_records": 0
+    },
+    "memory": {
+      "items": 4,
+      "sharing_a_word_with_given_records": 3
+    }
+  }
+}
