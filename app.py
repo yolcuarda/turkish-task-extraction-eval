@@ -77,7 +77,7 @@ def show_guide(guide) -> None:
 
 
 def save_finished(task, key: str) -> bool:
-    with st.popover("Tamamlandı"), st.form(f"done_{key}", border=False):
+    with st.popover("Tamamlandı", key=f"finish_{key}"), st.form(f"done_{key}", border=False):
         how_started = st.text_area("Nasıl başladın?", key=f"how_{key}").strip()
         rating = st.radio("Bu başlangıç işe yaradı mı?", list(RATINGS), index=None, horizontal=True, key=f"rating_{key}")
         if not st.form_submit_button("Kaydet"):
