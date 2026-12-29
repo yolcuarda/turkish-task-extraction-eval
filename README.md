@@ -20,6 +20,8 @@ Paste a free-form Turkish brain dump and get a prioritized A/B/C task list. A lo
 
 The app starts `ollama serve` itself if the server is not running.
 
+The first guide after you save a finished task downloads the embedding model for the memory, about 1.1 GB, once. After that it loads from disk and needs no internet. If it cannot be loaded, you get a warning and a guide without memory.
+
 ## Run
 
 ```
