@@ -12,12 +12,19 @@ Embed = Callable[[list[str], str], np.ndarray]
 RECORDS = TypeAdapter(list[MemoryRecord])
 
 
+class MemoryUnavailable(Exception):
+    pass
+
+
 class MemoryStore:
     def __init__(self, folder: Path, embed: Embed = e5):
         self._path = folder / "records.json"
         self._embed = embed
         self._vectors: list[np.ndarray] = []
-        self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
+        try:
+            self.records = RECORDS.validate_json(self._path.read_bytes()) if self._path.exists() else []
+        except (OSError, ValueError) as exc:
+            raise MemoryUnavailable(f"{self._path} okunamadı. Dosyayı düzelt ya da başka bir yere taşı.") from exc
 
     @property
     def next_id(self) -> int:
@@ -34,7 +41,10 @@ class MemoryStore:
         self.records = records
 
     def similar(self, title: str) -> list[MemoryRecord]:
-        return [r for r, _ in self.search(title, settings.memory.top_k, settings.memory.min_score)]
+        try:
+            return [r for r, _ in self.search(title, settings.memory.top_k, settings.memory.min_score)]
+        except OSError as exc:
+            raise MemoryUnavailable("Embedding modeli yüklenemedi. İlk kullanımda internet gerekir.") from exc
 
     def search(self, query: str, k: int, min_score: float = -1.0) -> list[tuple[MemoryRecord, float]]:
         vectors = self._vectors

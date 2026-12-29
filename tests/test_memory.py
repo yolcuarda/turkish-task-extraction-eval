@@ -1,8 +1,7 @@
 import numpy as np
 import pytest
-from pydantic import ValidationError
 
-from planner.memory import MemoryStore
+from planner.memory import MemoryStore, MemoryUnavailable
 from planner.schemas import MemoryRecord
 
 VECTORS = {
@@ -107,8 +106,18 @@ def test_duplicate_id_is_rejected_and_nothing_is_saved(store, tmp_path, embed):
 
 def test_broken_file_raises_instead_of_starting_empty(tmp_path, embed):
     (tmp_path / "records.json").write_text('[{"id": 1', encoding="utf-8")
-    with pytest.raises(ValidationError):
+    with pytest.raises(MemoryUnavailable, match="records.json"):
         MemoryStore(tmp_path, embed)
+
+
+def test_missing_embedding_model_is_reported_as_unavailable_memory(tmp_path):
+    def offline(texts, prefix):
+        raise OSError("no connection")
+
+    s = MemoryStore(tmp_path, offline)
+    s.add(record(1, "Banyoyu temizle"))
+    with pytest.raises(MemoryUnavailable):
+        s.similar("Anneme hediye al")
 
 
 def test_next_id_follows_the_largest_id(tmp_path, embed):
