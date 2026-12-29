@@ -9,7 +9,8 @@ Paste a free-form Turkish brain dump and get a prioritized A/B/C task list. A lo
 - 25 synthetic Turkish dumps with 134 hand-corrected golden tasks; 3 models, 3 runs each.
 - Dates correct end to end: 87.9% for `gpt-oss-120b` (Groq API), 76.6% for the best local model `qwen2.5:7b`, which runs on an 8 GB laptop GPU.
 - The evaluation exposed a resolver bug (Turkish typed without diacritics) that had made the two models look tied on dates.
-- Scope: one small synthetic set labeled by one person. Details and caveats in [Evaluation](#evaluation).
+- Memory (RAG) over finished tasks, on a test split opened once: `e5` retrieval beats word overlap (recall@3 0.40 vs 0.28), but the retrieved tasks made no measurable difference to how relevant the judge finds the guides.
+- Scope: small synthetic sets, checked by one person. Details and caveats in [Evaluation](#evaluation) and [Memory](#memory-rag).
 
 ## Requirements
 
@@ -157,10 +158,6 @@ uv run --env-file .env python -m eval.run_memory_guides --profile gemma
 
 ## Configuration
 
-`config.toml` holds the model name (`[llm] model`), the evaluation profiles (`[profiles.*]`), scoring weights and, optionally, `ollama_bin` under `[ollama]` if the Ollama binary is not on `PATH`.
+`config.toml` holds the model name (`[llm] model`), the evaluation profiles (`[profiles.*]`), scoring weights and, optionally, `ollama_bin` under `[ollama]` if the Ollama binary is not on `PATH`. `[memory]` holds the storage folder, `top_k` and `min_score`; the floor is specific to the embedding model, so measure it again if you change the model.
 
 LLM calls are logged to `logs/llm_calls.jsonl` (gitignored).
-
-## Next
-
-- Retrieval memory (RAG) over past dumps, evaluated with recall@k and a with/without-memory comparison. Not started.
