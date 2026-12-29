@@ -105,16 +105,21 @@ def test_interval_resamples_groups_not_queries():
     assert (low, high) == (0, 1)
 
 
-def test_floor_is_the_lowest_correct_score_in_the_top_k():
-    def embed(texts, prefix):
-        table = {"a": [1, 0], "b": [0, 1], "r1": [0.9, 0.2], "r2": [0.8, 0.7], "r3": [0.1, 0.3]}
-        return np.array([table[t] for t in texts], dtype=float)
+def floor_embed(texts, prefix):
+    table = {"a": [1, 0], "b": [0, 1], "r1": [0.9, 0.2], "r2": [0.8, 0.7], "r3": [0.1, 0.3]}
+    return np.array([table[t] for t in texts], dtype=float)
 
-    records = [record(1, "r1"), record(2, "r2"), record(3, "r3")]
-    report = floor_report(records, [query(1, "a", [1, 3]), query(2, "b", [2])], 2, embed)
+
+FLOOR_RECORDS = [record(1, "r1"), record(2, "r2"), record(3, "r3")]
+FLOOR_QUERIES = [query(1, "a", [1, 3]), query(2, "b", [2])]
+
+
+def test_floor_is_the_lowest_correct_score_in_the_top_k():
+    report = floor_report(FLOOR_RECORDS, FLOOR_QUERIES, 2, floor_embed)
     assert report == {
         "min_score": 0.7,
         "correct_in_top_k": 2,
+        "correct_in_top_k_kept": 2,
         "unrelated_in_top_k": 2,
         "unrelated_in_top_k_kept": 1,
         "all_unrelated_dropped": 0.667,
@@ -127,3 +132,8 @@ def test_config_uses_the_measured_floor_of_the_current_embedder():
     results = json.loads((MEMORY / "dev_results.json").read_text(encoding="utf-8"))
     assert settings.memory.min_score == results["score_floor"]["min_score"]
     assert settings.eval.embed_model == results["config"]["embed_model"]
+
+
+def test_given_floor_is_applied_and_not_measured_again():
+    report = floor_report(FLOOR_RECORDS, FLOOR_QUERIES, 2, floor_embed, floor=0.8)
+    assert (report["min_score"], report["correct_in_top_k"], report["correct_in_top_k_kept"]) == (0.8, 2, 1)

@@ -105,16 +105,20 @@ def diff_interval(a: list[float], b: list[float], groups: list[list[int]]) -> tu
     return float(low), float(high)
 
 
-def floor_report(records: list[MemoryRecord], queries: list[MemoryQuery], k: int, embed: Embed = e5) -> dict[str, float]:
+def floor_report(
+    records: list[MemoryRecord], queries: list[MemoryQuery], k: int, embed: Embed = e5, floor: float | None = None
+) -> dict[str, float]:
     scores = embed([q.title for q in queries], "query: ") @ embed([r.title for r in records], "passage: ").T
     relevant = np.array([[r.id in q.relevant for r in records] for q in queries])
     top = np.zeros_like(relevant)
     np.put_along_axis(top, np.argsort(-scores, axis=1, kind="stable")[:, :k], True, axis=1)
-    floor = math.floor(scores[top & relevant].min() * 10_000) / 10_000
+    if floor is None:
+        floor = math.floor(scores[top & relevant].min() * 10_000) / 10_000
     kept = scores >= floor
     return {
         "min_score": floor,
         "correct_in_top_k": int((top & relevant).sum()),
+        "correct_in_top_k_kept": int((top & relevant & kept).sum()),
         "unrelated_in_top_k": int((top & ~relevant).sum()),
         "unrelated_in_top_k_kept": int((top & ~relevant & kept).sum()),
         "all_unrelated_dropped": round(float((~kept)[~relevant].mean()), 3),

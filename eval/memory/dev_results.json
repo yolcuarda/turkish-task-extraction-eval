@@ -88,6 +88,7 @@
   "score_floor": {
     "min_score": 0.8285,
     "correct_in_top_k": 12,
+    "correct_in_top_k_kept": 12,
     "unrelated_in_top_k": 48,
     "unrelated_in_top_k_kept": 36,
     "all_unrelated_dropped": 0.904,
