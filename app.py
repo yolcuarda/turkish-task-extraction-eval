@@ -183,6 +183,8 @@ def load_list(today: date) -> None:
     if tasks:
         st.session_state["rows"] = tasks_to_rows(tasks)
         st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+    elif "loaded_on" in st.session_state:
+        st.session_state.pop("rows", None)
     st.session_state["loaded_on"] = today
 
 

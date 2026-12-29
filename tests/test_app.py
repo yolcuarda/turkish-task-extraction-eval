@@ -450,3 +450,16 @@ def test_tab_left_open_overnight_keeps_yesterdays_dates(server, monkeypatch, tmp
     assert at.session_state["rows"][0]["deadline_text"] == f"{date.today():%d.%m.%Y}"
     assert at.session_state["editor_version"] == version + 1
     assert SavedList(tmp_path / "list.json").load()[0].deadline_text == f"{date.today():%d.%m.%Y}"
+
+
+def test_list_emptied_in_another_tab_is_not_written_back_the_next_day(server, tmp_path):
+    old = parse(refresh())
+    new = refresh()
+    next(b for b in new.button if b.label == "Bütün işleri sil").click()
+    new.run(timeout=30)
+
+    old.session_state["loaded_on"] = date.today() - timedelta(days=1)
+    old.run(timeout=30)
+    assert not old.exception and not old.error
+    assert "rows" not in old.session_state
+    assert SavedList(tmp_path / "list.json").load() == []
