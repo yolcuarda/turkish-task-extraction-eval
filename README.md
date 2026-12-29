@@ -88,7 +88,7 @@ uv run python -m eval.compare
 - The free tier is the real constraint. A run takes about 176k tokens against a limit of 200k per day, so about one full evaluation per day. The third run took 960 s of wall time, 654 s of it waiting on rate limits.
 - Tokens/s is not comparable across models: `gpt-oss-120b` is a reasoning model and its completion tokens include hidden reasoning. Compare latency.
 - For the remote model, the first call is connection setup, not model loading.
-- The remote profile sends the dump text to an external API. The app defaults to local `gemma3:4b`.
+- The `groq` profile is for the evaluation only and sends the dump text to an external API. The app runs on local Ollama, by default with `gemma3:4b`.
 
 ### How to read the quality figures
 
@@ -105,7 +105,7 @@ uv run python -m eval.compare
 
 ## Memory (RAG)
 
-When you mark a task as done, the app asks how you started it and whether that helped. The answers are stored on your machine in `data/personal/` (gitignored). The next time you ask for a guide, the most similar finished tasks go into the prompt, so the first step can reuse a start that worked. With the `groq` profile they are sent to the API as part of the prompt.
+When you mark a task as done, the app asks how you started it and whether that helped. The answers stay on your machine in `data/personal/` (gitignored). The next time you ask for a guide, the most similar finished tasks go into the prompt, so the first step can reuse a start that worked.
 
 - **Retrieval:** `multilingual-e5-base` on the CPU, cosine similarity over task titles, top 3, brute force in NumPy.
 - **Similarity floor:** records scoring below 0.8285 are dropped. If none is left, the prompt is the same as without memory.
