@@ -100,6 +100,61 @@ uv run python -m eval.compare
 - **Judge.** `gemini-3.5-flash-lite` with `prompts/judge_v1.md`. Agreement with one human annotator on 20 `gemma3:4b` guides (quadratic weighted kappa for 1–3 scores, Cohen's kappa for fabrication): first step 0.58, coherence 0.70, relevance 0.69, fabrication 0.76. It was not validated on guides from the other two models. First-step scores are stricter than the human's. The 20 guides were not a random sample: 9 were guides an earlier judge flagged for fabrication. `qwen3:8b`, the configured offline fallback, was not validated as a judge (coherence kappa 0.15).
 - **Scope.** All of this is one small synthetic set labeled by one person.
 
+## Memory (RAG)
+
+When you mark a task as done, the app asks how you started it and whether that helped. The answers are stored on your machine in `data/personal/` (gitignored). The next time you ask for a guide, the most similar finished tasks go into the prompt, so the first step can reuse a start that worked. With the `groq` profile they are sent to the API as part of the prompt.
+
+- **Retrieval:** `multilingual-e5-base` on the CPU, cosine similarity over task titles, top 3, brute force in NumPy.
+- **Similarity floor:** records scoring below 0.8285 are dropped. If none is left, the prompt is the same as without memory.
+
+### Setup
+
+60 synthetic finished tasks and 60 queries, split into 20 dev and 40 test queries before any experiment. An AI assistant drafted which records are correct for each query; one person reviewed them and decided the borderline cases. The prompt, the search setting and the floor were chosen on dev. The test protocol was committed before the test split was opened, and the split was used once ([`eval/GUIDELINES.md`](eval/GUIDELINES.md), sections 11–13). Intervals are 95% bootstrap intervals over groups of related queries. "Better" or "worse" is used only when the interval excludes 0.
+
+### Retrieval on the test split
+
+33 queries that have at least one correct record, without the similarity floor (with it, 27 of the 31 correct records in the top 3 remain):
+
+| Search | recall@1 | recall@3 | recall@5 | At least one correct in top 3 |
+|---|---|---|---|---|
+| Word overlap | 0.18 | 0.28 | 0.32 | 59% |
+| `e5` | 0.22 | 0.40 | 0.47 | 73% |
+
+The recall@3 difference is +0.12 (+0.03 to +0.31), so `e5` is better here. The evidence is thin: there are only 10 query groups, the largest one (12 queries) shows no difference (0.35 vs 0.34), and on dev the interval included 0 (−0.14 to +0.35).
+
+### Guides with and without memory
+
+All 40 test queries, scored by the same judge without knowing which arm used memory. 34 queries got at least one record and 20 got a correct one; the other 6 use one guide for both arms:
+
+| | gemma3:4b, without → with | gpt-oss-120b, without → with |
+|---|---|---|
+| **Relevance, 1–3 (main number)** | 2.58 → 2.58 (−0.16 to +0.12) | 2.88 → 2.88 (−0.12 to +0.12) |
+| First step concrete, 1–3 | 2.18 → 2.23 (−0.13 to +0.18) | 2.80 → 2.40 (−0.51 to −0.21) |
+| Coherence, 1–3 | 2.35 → 2.33 (−0.34 to +0.22) | 2.85 → 2.80 (−0.22 to +0.06) |
+| Guides with fabricated details | 1 → 4 of 40 | 3 → 2 of 40 |
+| First step uses a correct record (read one by one) | 0 → 6 of 20 | 1 → 19 of 20 |
+| First step copies an unrelated record (read one by one) | 0 → 2 of 40 | 0 → 6 of 40 |
+
+- **No measurable difference in relevance**, for either model.
+- **The stronger model uses the memory, the small one mostly does not.** `gpt-oss-120b` reused the method of a correct record in 19 of 20 cases, `gemma3:4b`, the default model, in 6.
+- **First steps got less concrete with `gpt-oss-120b`.** The score fell on 16 of the 34 tasks that got a record and rose on none. It fell with correct records (10 of 19 uses), with leaks (3 of 6) and when no record was used (3 of 9), and the cause is unknown. This is a secondary result: the only one of six secondary comparisons whose interval excludes 0.
+- **Unrelated records still leak.** Some copies are harmless, others are wrong: for "report the error in the water bill", `gemma3:4b` suggested setting up an automatic payment.
+
+### Limits
+
+- **The judge never sees the memory.** It cannot reward a guide for fitting how you work, and it misses most leaks: relevance fell on only 1 of the 8 leaked guides. "No measurable difference" is therefore not evidence that memory is harmless or useless.
+- **The judge was not validated on `gpt-oss-120b` guides**, only on `gemma3:4b`, and first step is the score where it agreed least with the human (0.58).
+- **The last two rows of the table are descriptive.** An AI assistant, not a human, read every first step next to its records, knowing which arm used memory, before the judge scores were opened. The one match without memory is a coincidence. Query numbers are in the guidelines.
+- **The floor weakens as memory grows.** On dev, 0.1 unrelated records per task got through with 1 stored record and 1.8 with 60.
+- **Real use was not measured.** Every record and query is synthetic.
+
+Re-run the dev evaluation (both commands refuse `--split test` once its results exist). `gemma3:4b` can answer differently between sessions, so the guide figures may move:
+
+```
+uv run python -m eval.run_memory_eval
+uv run --env-file .env python -m eval.run_memory_guides --profile gemma
+```
+
 ## Configuration
 
 `config.toml` holds the model name (`[llm] model`), the evaluation profiles (`[profiles.*]`), scoring weights and, optionally, `ollama_bin` under `[ollama]` if the Ollama binary is not on `PATH`.
