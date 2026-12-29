@@ -264,3 +264,33 @@ def test_task_without_the_date_of_its_sentence_is_shown(server, monkeypatch):
     at = parse(AppTest.from_file(APP).run(timeout=30))
     assert len(at.warning) == 1
     assert "Rapor yaz" in at.warning[0].value and "yarın rapor yaz" in at.warning[0].value
+
+
+def test_second_text_is_added_below_the_first_one(server, monkeypatch):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    more = [TASK.model_copy(update={"title": "Çay al"}), TASK.model_copy(update={"id": 2, "title": "Çayı demle", "depends_on": [1]})]
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=more))
+    at = parse(at, "çay al, sonra demle")
+    assert not at.exception
+    assert [(r["id"], r["title"], r["depends_on"]) for r in at.session_state["rows"]] == [
+        (1, "Rapor yaz", ""),
+        (2, "Çay al", ""),
+        (3, "Çayı demle", "2"),
+    ]
+
+
+def test_text_without_tasks_keeps_the_list(server, monkeypatch):
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=[]))
+    at = parse(at, "Selam.")
+    assert [r["title"] for r in at.session_state["rows"]] == ["Rapor yaz"]
+    assert "Selam." in at.info[0].value
+
+
+def test_list_is_emptied_only_by_its_own_button(server):
+    at = parse(AppTest.from_file(APP).run(timeout=30), "Rapor yaz. Bisikleti sat.")
+    next(b for b in at.button if b.label == "Bütün işleri sil").click()
+    at.run(timeout=30)
+    assert not at.exception and not at.info
+    assert "rows" not in at.session_state
+    assert [r["id"] for r in parse(at).session_state["rows"]] == [1]

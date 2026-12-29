@@ -14,7 +14,7 @@ from planner.memory import MemoryStore, MemoryUnavailable
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
 from planner.schemas import MemoryRecord
-from planner.ui_rows import assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks, tasks_to_rows
+from planner.ui_rows import append_tasks, assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda yükleme 1-2 dakika sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
@@ -138,6 +138,13 @@ def show_list(today: date) -> list[dict]:
         st.session_state["editor_version"] += 1
         st.rerun()
 
+    if rows:
+        with st.popover("Listeyi temizle"):
+            if st.button("Bütün işleri sil"):
+                del st.session_state["rows"]
+                st.session_state.pop("coverage", None)
+                st.rerun()
+
     try:
         tasks = rows_to_tasks(rows)
     except ValueError as exc:
@@ -196,19 +203,22 @@ def main() -> None:
         st.stop()
 
     dump = st.text_area("Aklındaki her şeyi yaz", height=200)
+    extraction = None
     if st.button("Ayrıştır"):
         if not dump.strip():
             st.warning("Önce aklındakileri yaz.")
         else:
             extraction = call_model(extract_tasks, dump)
-            if extraction is not None:
-                st.session_state["rows"] = tasks_to_rows(extraction.tasks)
-                st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
-                st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
 
+    rows = []
     if "rows" in st.session_state:
         show_coverage(*st.session_state.get("coverage", ([], [])))
-        show_list(today)
+        rows = show_list(today)
+    if extraction is not None:
+        st.session_state["rows"] = append_tasks(rows, extraction.tasks)
+        st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
+        st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+        st.rerun()
 
 
 main()
