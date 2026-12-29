@@ -144,6 +144,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     split = parser.parse_args(argv).split
     out = MEMORY / f"{split}_results.json"
+    if split == "test" and out.exists():
+        parser.error(f"test setine zaten bakıldı: {out}")
     records = read_jsonl("records.jsonl", MemoryRecord)
     queries = [q for q in read_jsonl("queries.jsonl", MemoryQuery) if q.split == split]
     answered = [q for q in queries if q.relevant]

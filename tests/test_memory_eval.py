@@ -13,6 +13,7 @@ from eval.run_memory_eval import (
     floor_report,
     group_queries,
     hit_at_k,
+    main,
     recall_at_k,
     title,
     title_and_start,
@@ -147,3 +148,10 @@ def test_only_the_chosen_search_is_run_on_the_test_split(monkeypatch, split, cou
     rows = compare(RECORDS, [query(1, "Kitap al", [38])], split)
     assert len(rows) == count
     assert {"word overlap, title", "e5 query/passage, title"} <= rows.keys()
+
+
+def test_second_look_at_the_test_split_is_refused(monkeypatch, tmp_path):
+    (tmp_path / "test_results.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("eval.run_memory_eval.MEMORY", tmp_path)
+    with pytest.raises(SystemExit):
+        main(["--split", "test"])
