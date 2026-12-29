@@ -1,5 +1,7 @@
 import math
+from datetime import date
 
+from planner.dates import resolve_deadline
 from planner.schemas import Task
 
 
@@ -60,6 +62,10 @@ def remove_task(rows: list[dict], task_id: int) -> list[dict]:
 def missing_refs(tasks: list[Task]) -> list[tuple[str, int]]:
     ids = {t.id for t in tasks}
     return [(t.title, d) for t in tasks for d in t.depends_on if d not in ids]
+
+
+def missing_dates(tasks: list[Task], today: date) -> list[tuple[str, str]]:
+    return [(t.title, t.source_text) for t in tasks if not t.deadline_text and resolve_deadline(t.source_text, today)]
 
 
 def rows_to_tasks(rows: list[dict]) -> list[Task]:

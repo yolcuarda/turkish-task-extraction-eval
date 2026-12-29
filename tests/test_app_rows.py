@@ -5,7 +5,7 @@ import pytest
 from planner.config import settings
 from planner.dates import resolve_tasks
 from planner.ranking import rank_tasks
-from planner.ui_rows import assign_ids, missing_refs, remove_task, rows_to_tasks
+from planner.ui_rows import assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks
 
 TODAY = date(2026, 12, 3)
 
@@ -84,3 +84,10 @@ def test_finished_task_leaves_the_table_and_other_tasks_stop_waiting_for_it():
     left = rows_to_tasks(remove_task(rows, 1))
     assert [(t.id, t.depends_on) for t in left] == [(2, [3]), (3, [])]
     assert missing_refs(left) == []
+
+
+def test_date_left_in_the_sentence_is_reported_until_it_is_filled_in():
+    lost = row(title="Faturayı öde", source_text="öbür gün faturayı ödemem lazım")
+    assert missing_dates(rows_to_tasks([lost]), TODAY) == [("Faturayı öde", "öbür gün faturayı ödemem lazım")]
+    assert missing_dates(rows_to_tasks([lost | {"deadline_text": "öbür gün"}]), TODAY) == []
+    assert missing_dates(rows_to_tasks([row(source_text="bir ara markete git"), row(id=2, source_text="")]), TODAY) == []

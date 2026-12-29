@@ -13,7 +13,7 @@ from planner.memory import MemoryStore, MemoryUnavailable
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
 from planner.schemas import MemoryRecord
-from planner.ui_rows import assign_ids, missing_refs, remove_task, rows_to_tasks, tasks_to_rows
+from planner.ui_rows import assign_ids, missing_dates, missing_refs, remove_task, rows_to_tasks, tasks_to_rows
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda yükleme 1-2 dakika sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
@@ -172,6 +172,11 @@ def main() -> None:
     if missing:
         edges = ", ".join(f"{title} → {d}" for title, d in missing)
         st.warning(f"Tabloda olmayan işe bağımlılık yok sayıldı: {edges}")
+
+    undated = missing_dates(tasks, today)
+    if undated:
+        lines = (f"- {title}: “{sentence}”" for title, sentence in undated)
+        st.warning("\n".join(["Bu cümlelerde tarih var ama işin tarihi boş. Gerekirse tabloya yaz:", "", *lines]))
 
     ranking = rank_tasks(resolve_tasks(tasks, today), today, settings.scoring)
     if ranking.dropped_edges:

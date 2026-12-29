@@ -254,3 +254,11 @@ def test_guide_carries_a_warning_that_a_model_wrote_it(server, guide_past):
 def test_start_note_is_short_enough_for_three_of_them_in_the_prompt(server):
     at = parse(AppTest.from_file(APP).run(timeout=30))
     assert at.text_area[1].max_chars == 500
+
+
+def test_task_without_the_date_of_its_sentence_is_shown(server, monkeypatch):
+    task = TASK.model_copy(update={"source_text": "yarın rapor yaz"})
+    monkeypatch.setattr(planner.extract, "extract_tasks", lambda dump: Extraction(tasks=[task]))
+    at = parse(AppTest.from_file(APP).run(timeout=30))
+    assert len(at.warning) == 1
+    assert "Rapor yaz" in at.warning[0].value and "yarın rapor yaz" in at.warning[0].value
