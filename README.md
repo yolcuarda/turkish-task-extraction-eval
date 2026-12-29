@@ -1,5 +1,7 @@
 # Brain Dump Planner
 
+[![tests](https://github.com/yolcuarda/turkish-task-extraction-eval/actions/workflows/tests.yml/badge.svg)](https://github.com/yolcuarda/turkish-task-extraction-eval/actions/workflows/tests.yml)
+
 **Evaluating LLM task extraction from Turkish free text**
 
 Paste a free-form Turkish brain dump and get a prioritized A/B/C task list. A local LLM extracts the tasks, plain Python resolves deadlines and ranks them deterministically, and the LLM generates a step-by-step guide for a task only when you ask for it.
@@ -37,6 +39,8 @@ uv run streamlit run app.py
 ```
 uv run pytest
 ```
+
+The tests need no model, API key or running Ollama. GitHub runs them on Linux after every push to `main`.
 
 ## Evaluation
 
