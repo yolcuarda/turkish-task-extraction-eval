@@ -42,7 +42,7 @@ uv run pytest
 uv run --env-file .env python -m eval.run_eval --profile gemma
 ```
 
-Profiles are `gemma`, `qwen` (needs `ollama pull qwen2.5:7b`) and `groq` (needs `GROQ_API_KEY`). The judge needs `GEMINI_API_KEY` in `.env`; `--no-judge` skips it. This builds the comparison table from all full runs:
+Profiles are `gemma`, `qwen` (needs `ollama pull qwen2.5:7b`) and `groq` (needs `GROQ_API_KEY`). The judge needs `GEMINI_API_KEY`; `--no-judge` skips it. Copy `.env.example` to `.env` and fill in the keys you need. This builds the comparison table from all full runs:
 
 ```
 uv run python -m eval.compare
