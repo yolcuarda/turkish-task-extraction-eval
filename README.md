@@ -4,6 +4,10 @@
 
 Paste a free-form Turkish brain dump and get a prioritized A/B/C task list. A local LLM extracts the tasks, plain Python resolves deadlines and ranks them deterministically, and the LLM generates a step-by-step guide for a task only when you ask for it.
 
+![The app with a Turkish brain dump, the extracted task table, the ranked list and a guide for the first task](docs/app.png)
+
+*Made-up input, `gemma3:4b`, with two made-up finished tasks in the memory.*
+
 ## Results at a glance
 
 - 25 synthetic Turkish dumps with 134 hand-corrected golden tasks; 3 models, 3 runs each.
