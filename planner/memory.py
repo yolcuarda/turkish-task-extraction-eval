@@ -16,6 +16,13 @@ class MemoryUnavailable(Exception):
     pass
 
 
+def replace_file(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
 class MemoryStore:
     def __init__(self, folder: Path, embed: Embed = e5):
         self._path = folder / "records.json"
@@ -38,10 +45,7 @@ class MemoryStore:
         if any(r.id == record.id for r in saved):
             raise ValueError(f"id zaten var: {record.id}")
         records = [*saved, record]
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_bytes(RECORDS.dump_json(records, indent=2))
-        tmp.replace(self._path)
+        replace_file(self._path, RECORDS.dump_json(records, indent=2))
         self.records = records
 
     def similar(self, title: str) -> list[MemoryRecord]:
