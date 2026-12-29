@@ -9,7 +9,7 @@ from planner.dates import resolve_tasks
 from planner.extract import extract_tasks
 from planner.guide import generate_guide
 from planner.llm import LLMError, LLMOutputError, LLMTooLongError
-from planner.memory import MemoryStore
+from planner.memory import MemoryStore, MemoryUnavailable
 from planner.ollama_server import OllamaUnavailable, ensure_ollama
 from planner.ranking import rank_tasks
 from planner.schemas import MemoryRecord
@@ -29,8 +29,20 @@ def open_memory() -> MemoryStore:
     return MemoryStore(settings.memory.path)
 
 
+def record_count() -> int | None:
+    try:
+        return len(open_memory().records)
+    except MemoryUnavailable:
+        return None
+
+
 def guide_with_memory(task, today):
-    return generate_guide(task, today, open_memory().similar(task.title))
+    try:
+        known, past = record_count(), open_memory().similar(task.title)
+    except MemoryUnavailable as exc:
+        st.warning(f"Rehber geçmiş işlere bakılmadan yazıldı. {exc}")
+        known, past = None, []
+    return generate_guide(task, today, past), known
 
 
 def show_llm_error(exc: LLMError) -> None:
@@ -85,11 +97,12 @@ def save_finished(task, key: str) -> bool:
         if not how_started or rating is None:
             st.warning("Nasıl başladığını yaz, sonra 👍 ya da 👎 seç.")
             return False
-        store = open_memory()
-        record = MemoryRecord(id=store.next_id, title=task.title, how_started=how_started, helpful=RATINGS[rating])
         try:
-            store.add(record)
-        except OSError as exc:
+            store = open_memory()
+            store.add(
+                MemoryRecord(id=store.next_id, title=task.title, how_started=how_started, helpful=RATINGS[rating])
+            )
+        except (MemoryUnavailable, OSError) as exc:
             st.error(f"Kaydedilemedi, tekrar dene: {exc}")
             return False
     return True
@@ -174,11 +187,10 @@ def main() -> None:
             st.caption(f"Son tarih: {shown}{mark} · {t.reason}")
             key = task_key(t)
             if st.button("Rehber", key=f"guide_{key}"):
-                known = len(open_memory().records)
-                if key not in guides or guides[key][1] != known:
-                    guide = call_model(guide_with_memory, t, today)
-                    if guide is not None:
-                        guides[key] = (guide, known)
+                if key not in guides or guides[key][1] != record_count():
+                    made = call_model(guide_with_memory, t, today)
+                    if made is not None:
+                        guides[key] = made
             if key in guides:
                 show_guide(guides[key][0])
             if save_finished(t, key):

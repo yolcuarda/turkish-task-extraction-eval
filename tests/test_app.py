@@ -211,3 +211,34 @@ def test_unrelated_memory_gives_the_guide_no_past_tasks(server, guide_past, monk
     at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
     assert not at.exception
     assert guide_past == [[]]
+
+
+def test_damaged_memory_file_still_gives_a_guide_and_is_never_overwritten(server, guide_past, tmp_path):
+    file = tmp_path / "records.json"
+    file.write_text('[{"id": 1', encoding="utf-8")
+    at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
+    assert not at.exception
+    assert guide_past == [[]] and len(at.success) == 1
+    assert "records.json" in at.warning[0].value
+
+    at = finish(at, "Önce başlıkları yazdım.", "👍 Evet")
+    assert not at.exception
+    assert "records.json" in at.error[0].value
+    assert at.text_area[1].value == "Önce başlıkları yazdım."
+    assert file.read_text(encoding="utf-8") == '[{"id": 1'
+
+
+def test_guide_without_the_embedding_model_is_rebuilt_once_the_model_loads(server, guide_past, monkeypatch, tmp_path):
+    class Offline:
+        def encode(self, *args, **kwargs):
+            raise OSError("no connection")
+
+    MemoryStore(tmp_path).add(MemoryRecord(id=1, title="Rapor yaz", how_started="x", helpful=True))
+    monkeypatch.setattr(planner.embed, "_model", Offline())
+    at = click_guide(parse(AppTest.from_file(APP).run(timeout=30)))
+    assert not at.exception
+    assert guide_past == [[]] and len(at.warning) == 1
+
+    monkeypatch.setattr(planner.embed, "_model", FakeModel())
+    at = click_guide(at)
+    assert guide_past == [[], [1]] and not at.warning
