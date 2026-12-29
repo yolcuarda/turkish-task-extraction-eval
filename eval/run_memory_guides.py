@@ -91,6 +91,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--profile", choices=sorted(settings.profiles), default="gemma")
     args = parser.parse_args(argv)
+    out = MEMORY / f"{args.split}_guides_{args.profile}.json"
+    if args.split == "test" and out.exists():
+        parser.error(f"test setine zaten bakıldı: {out}")
     settings.apply_profile(args.profile)
     if settings.llm.api_key_env is None:
         ensure_ollama(settings.llm.base_url, settings.ollama.ready_timeout_s)
@@ -118,7 +121,7 @@ def main(argv: list[str] | None = None) -> None:
         "scores": summarize(plain, memory, groups),
         "fabricated": {"plain": from_records(plain, past), "memory": from_records(memory, past)},
     }
-    (MEMORY / f"{args.split}_guides_{args.profile}.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(results, indent=2))
 
 

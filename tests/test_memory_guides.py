@@ -1,7 +1,7 @@
 import pytest
 
 import eval.run_memory_guides as run
-from eval.run_memory_guides import from_records, make_pairs, summarize
+from eval.run_memory_guides import from_records, main, make_pairs, summarize
 from eval.schema import GuideScore, MemoryQuery
 from planner.llm import LLMOutputError
 from planner.schemas import Guide, MemoryRecord
@@ -64,3 +64,10 @@ def test_summary_is_memory_minus_plain():
 def test_fabricated_items_are_matched_with_the_records_of_their_own_task():
     scores = [score(1, ["saksılar", "Ali"]), score(1, ["saksılar"])]
     assert from_records(scores, [[RECORD], []]) == {"items": 3, "sharing_a_word_with_given_records": 1}
+
+
+def test_second_look_at_the_test_split_is_refused(monkeypatch, tmp_path):
+    (tmp_path / "test_guides_gemma.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(run, "MEMORY", tmp_path)
+    with pytest.raises(SystemExit):
+        main(["--split", "test"])
