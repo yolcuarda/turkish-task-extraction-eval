@@ -147,7 +147,7 @@ All 40 test queries, scored by the same judge without knowing which arm used mem
 
 - **The judge never sees the memory.** It cannot reward a guide for fitting how you work, and it misses most leaks: relevance fell on only 1 of the 8 leaked guides. "No measurable difference" is therefore not evidence that memory is harmless or useless.
 - **The judge was not validated on `gpt-oss-120b` guides**, only on `gemma3:4b`, and first step is the score where it agreed least with the human (0.58).
-- **The last two rows of the table are descriptive.** An AI assistant, not a human, read every first step next to its records, knowing which arm used memory, before the judge scores were opened. The one match without memory is a coincidence. Query numbers are in the guidelines.
+- **The last two rows of the table are descriptive.** An AI assistant, not a human, read every first step next to its records, knowing which arm used memory, before the judge scores were opened. The one match without memory is a coincidence. Query numbers are in the guidelines, and every guide with the ids of its records is in `eval/memory/test_guides_*.jsonl`.
 - **The floor weakens as memory grows.** On dev, 0.1 unrelated records per task got through with 1 stored record and 1.8 with 60.
 - **Real use was not measured.** Every record and query is synthetic.
 
