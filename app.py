@@ -119,35 +119,9 @@ def save_finished(task, key: str) -> bool:
     return True
 
 
-def main() -> None:
-    st.set_page_config(page_title="Beyin Boşaltma Planlayıcı")
-    st.title("Beyin Boşaltma Planlayıcı")
-    today = date.today()
-
-    try:
-        with st.spinner("Ollama hazırlanıyor…"):
-            start_ollama()
-    except OllamaUnavailable as exc:
-        st.error(str(exc))
-        st.stop()
-
-    dump = st.text_area("Aklındaki her şeyi yaz", height=200)
-    if st.button("Ayrıştır"):
-        if not dump.strip():
-            st.warning("Önce aklındakileri yaz.")
-        else:
-            extraction = call_model(extract_tasks, dump)
-            if extraction is not None:
-                st.session_state["rows"] = tasks_to_rows(extraction.tasks)
-                st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
-                st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
-
-    if "rows" not in st.session_state:
-        return
-
+def show_list(today: date) -> list[dict]:
     if "saved" in st.session_state:
         st.toast(f"Kaydedildi: {st.session_state.pop('saved')}")
-    show_coverage(*st.session_state.get("coverage", ([], [])))
     st.subheader("Görevler")
     edited = st.data_editor(
         st.session_state["rows"] or pd.DataFrame(columns=list(COLUMNS)),
@@ -168,7 +142,7 @@ def main() -> None:
         tasks = rows_to_tasks(rows)
     except ValueError as exc:
         st.error(f"Tablo geçersiz: {exc}")
-        return
+        return rows
 
     missing = missing_refs(tasks)
     if missing:
@@ -206,6 +180,35 @@ def main() -> None:
                 st.session_state["editor_version"] += 1
                 st.session_state["saved"] = t.title
                 st.rerun()
+    return rows
+
+
+def main() -> None:
+    st.set_page_config(page_title="Beyin Boşaltma Planlayıcı")
+    st.title("Beyin Boşaltma Planlayıcı")
+    today = date.today()
+
+    try:
+        with st.spinner("Ollama hazırlanıyor…"):
+            start_ollama()
+    except OllamaUnavailable as exc:
+        st.error(str(exc))
+        st.stop()
+
+    dump = st.text_area("Aklındaki her şeyi yaz", height=200)
+    if st.button("Ayrıştır"):
+        if not dump.strip():
+            st.warning("Önce aklındakileri yaz.")
+        else:
+            extraction = call_model(extract_tasks, dump)
+            if extraction is not None:
+                st.session_state["rows"] = tasks_to_rows(extraction.tasks)
+                st.session_state["coverage"] = check_coverage(dump, extraction.tasks)
+                st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+
+    if "rows" in st.session_state:
+        show_coverage(*st.session_state.get("coverage", ([], [])))
+        show_list(today)
 
 
 main()
