@@ -13,6 +13,7 @@ from planner.config import settings
 from planner.memory import MemoryStore
 from planner.ollama_server import OllamaUnavailable
 from planner.schemas import Extraction, Guide, MemoryRecord, Task
+from planner.ui_rows import tasks_to_rows
 
 APP = str(Path(__file__).parent.parent / "app.py")
 TASK = Task(id=1, title="Rapor yaz", deadline_text=None, importance=2, effort="M", source_text="rapor yaz")
@@ -123,6 +124,7 @@ def test_no_tasks_still_explains_itself(server, monkeypatch):
     at = parse(AppTest.from_file(APP).run(timeout=30), "Selam. Nasılsın?")
     assert not at.exception
     assert "Selam." in at.info[0].value and "Nasılsın?" in at.info[0].value
+    assert list(at.dataframe[0].value.columns) == list(tasks_to_rows([TASK])[0])
 
 
 class FakeModel:

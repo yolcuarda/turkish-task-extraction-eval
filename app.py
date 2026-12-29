@@ -1,6 +1,7 @@
 import hashlib
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 from planner.config import settings
@@ -17,6 +18,15 @@ from planner.ui_rows import assign_ids, missing_dates, missing_refs, remove_task
 
 MODEL_SPINNER = "Model çalışıyor… ilk çağrıda yükleme 1-2 dakika sürebilir"
 RATINGS = {"👍 Evet": True, "👎 Hayır": False}
+COLUMNS = {
+    "id": st.column_config.NumberColumn("id", disabled=True),
+    "title": st.column_config.TextColumn("Görev"),
+    "deadline_text": st.column_config.TextColumn("Son tarih"),
+    "importance": st.column_config.SelectboxColumn("Önem", options=[1, 2, 3]),
+    "effort": st.column_config.SelectboxColumn("Efor", options=["S", "M", "L"]),
+    "depends_on": st.column_config.TextColumn("Bağımlılık (örn. 1, 3)"),
+    "source_text": st.column_config.TextColumn("Kaynak", disabled=True),
+}
 
 
 @st.cache_resource
@@ -140,19 +150,11 @@ def main() -> None:
     show_coverage(*st.session_state.get("coverage", ([], [])))
     st.subheader("Görevler")
     edited = st.data_editor(
-        st.session_state["rows"],
+        st.session_state["rows"] or pd.DataFrame(columns=list(COLUMNS)),
         key=f"editor_{st.session_state.get('editor_version', 0)}",
         num_rows="dynamic",
         width="stretch",
-        column_config={
-            "id": st.column_config.NumberColumn("id", disabled=True),
-            "title": st.column_config.TextColumn("Görev"),
-            "deadline_text": st.column_config.TextColumn("Son tarih"),
-            "importance": st.column_config.SelectboxColumn("Önem", options=[1, 2, 3]),
-            "effort": st.column_config.SelectboxColumn("Efor", options=["S", "M", "L"]),
-            "depends_on": st.column_config.TextColumn("Bağımlılık (örn. 1, 3)"),
-            "source_text": st.column_config.TextColumn("Kaynak", disabled=True),
-        },
+        column_config=COLUMNS,
     )
     rows = edited.to_dict("records") if hasattr(edited, "to_dict") else list(edited)
 
