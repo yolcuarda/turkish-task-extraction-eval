@@ -143,7 +143,7 @@ def main() -> None:
         st.session_state["rows"],
         key=f"editor_{st.session_state.get('editor_version', 0)}",
         num_rows="dynamic",
-        use_container_width=True,
+        width="stretch",
         column_config={
             "id": st.column_config.NumberColumn("id", disabled=True),
             "title": st.column_config.TextColumn("Görev"),
